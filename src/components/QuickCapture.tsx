@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import type { Lang, Tx } from '../types';
 import { missingFields } from '../lib/finance';
 import { EXAMPLES, question, type T } from '../lib/i18n';
@@ -20,6 +20,7 @@ export function QuickCapture({ t, lang, onCapture, onAnswer, onLater, onEdit }: 
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [hint, setHint] = useState('');
+  const rec = useRef<any>(null);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -44,17 +45,25 @@ export function QuickCapture({ t, lang, onCapture, onAnswer, onLater, onEdit }: 
   };
 
   const mic = () => {
+    if (rec.current) return rec.current.stop(); // second tap stops listening
     const w = window as unknown as Record<string, new () => any>;
     const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
-    if (!SR) return setHint(t.noMic);
+    if (!SR) return setHint(t.micErr.unsupported);
     const r = new SR();
+    let failed = false;
     r.lang = lang === 'ar' ? 'ar-EG' : 'en-US';
-    r.onresult = (e: any) => setText(e.results[0][0].transcript);
-    r.onerror = () => setHint(t.noMic);
-    r.onend = () => { setListening(false); setHint(''); };
+    r.interimResults = true;
+    r.onresult = (e: any) => setText(Array.from(e.results as ArrayLike<any>).map(x => x[0].transcript).join(''));
+    r.onerror = (e: any) => {
+      failed = e.error !== 'aborted';
+      const k = e.error === 'service-not-allowed' ? 'not-allowed' : e.error;
+      setHint(t.micErr[k as keyof T['micErr']] ?? t.micErr.unsupported);
+    };
+    r.onend = () => { rec.current = null; setListening(false); if (!failed) setHint(''); };
+    rec.current = r;
     setListening(true);
     setHint(t.listening);
-    r.start();
+    try { r.start(); } catch { rec.current = null; setListening(false); setHint(t.micErr.unsupported); }
   };
 
   return (
