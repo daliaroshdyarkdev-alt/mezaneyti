@@ -20,7 +20,8 @@ Open http://localhost:5173. `npm run build` type-checks and builds to `dist/`. R
 - Quick capture with text and a microphone (browser speech recognition, `ar-EG` / `en-US`). It understands Egyptian Arabic, Franco-Arabic, English and mixed input, including Arabic digits.
 - Extraction of amount, type (expense, income, sent to someone, between my accounts, borrowed, lent, repaid, got repaid), category, payment method (cash, InstaPay, mobile wallet, card, bank) and person.
 - Every entry is saved immediately. If details are missing, the app asks one short combined question, with "Answer later" (the entry is marked incomplete) and "Edit".
-- Review and edit screen, delete, and undo for every change.
+- Pockets (separate budgets): Household and Personal by default; add, rename or delete pockets and set each starting balance in Settings. Chips on Home switch between All and one pocket, and balances, totals, the list and the weekly summary follow. A pocket named in the sentence ("120 خضار للبيت") overrides the selected one.
+- Review and edit screen (including moving an entry to another pocket), delete, and undo for every change.
 - Weekly summary: income, spending, net, spending by day and by category.
 - Settings: language (RTL for Arabic, LTR for English), light/dark mode, profile, reload sample data, delete everything.
 - Balances and totals are plain deterministic JavaScript (`src/lib/finance.ts`). Transfers between your own accounts never count as spending or income. Loans move the balance but are not income or spending. Entries without an amount are left out of totals.

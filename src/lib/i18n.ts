@@ -68,6 +68,17 @@ const en = {
   confirmClear: 'Delete all transactions? This can’t be undone.',
   confirmDemo: 'Replace your transactions with the sample data?',
   currency: 'EGP',
+  all: 'All',
+  pockets: { household: 'Household', personal: 'Personal' },
+  pocket: 'Pocket',
+  pocketsTitle: 'Pockets',
+  pocketsHint: 'Split your money into separate budgets. Mention one in a sentence, e.g. “120 khodar household”.',
+  pocketName: 'Name',
+  pocketOpening: 'Starting balance',
+  addPocket: 'Add pocket',
+  newPocket: 'New pocket',
+  confirmDelPocket: (n: string, to: string) => `Delete “${n}”? Its entries will move to “${to}”.`,
+  savingTo: (n: string) => `Saving to ${n}`,
 };
 
 type Dict = typeof en;
@@ -140,6 +151,17 @@ const ar: Dict = {
   confirmClear: 'تمسح كل المعاملات؟ مفيش رجوع.',
   confirmDemo: 'نبدّل معاملاتك بالبيانات التجريبية؟',
   currency: 'ج.م',
+  all: 'الكل',
+  pockets: { household: 'البيت', personal: 'شخصي' },
+  pocket: 'الجيب',
+  pocketsTitle: 'الجيوب',
+  pocketsHint: 'قسّم فلوسك لميزانيات منفصلة. اذكر الجيب في الجملة، مثلاً "120 خضار للبيت".',
+  pocketName: 'الاسم',
+  pocketOpening: 'الرصيد الأولي',
+  addPocket: 'ضيف جيب',
+  newPocket: 'جيب جديد',
+  confirmDelPocket: (n, to) => `تمسح "${n}"؟ معاملاته هتتنقل لـ "${to}".`,
+  savingTo: n => `هيتسجل في: ${n}`,
 };
 
 export const dict: Record<Lang, Dict> = { en, ar };

@@ -17,8 +17,16 @@ export interface Draft {
   person: string | null;
 }
 
+/** A separate budget, e.g. Household or Personal. Built-in ones have an empty name and a translated label. */
+export interface Pocket {
+  id: string;
+  name: string;
+  opening: number;
+}
+
 export interface Tx extends Draft {
   id: string;
+  pocket: string;
   text: string;
   date: string; // ISO
   note?: string;
@@ -29,7 +37,7 @@ export interface Settings {
   lang: Lang;
   theme: 'light' | 'dark';
   name: string;
-  openingBalance: number;
+  pockets: Pocket[];
   onboarded: boolean;
 }
 

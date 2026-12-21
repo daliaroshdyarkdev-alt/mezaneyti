@@ -49,7 +49,8 @@ export function wordsToDigits(t: string): string {
 }
 
 // Latin keywords must start a word ("atm" must not match "fatma"); Arabic ones may carry prefixes (ب، ل، و، ال).
-const has = (t: string, k: string) => (/[a-z]/.test(k) ? new RegExp(`(^|[^a-z])${k}`).test(t) : t.includes(k));
+export const has = (t: string, k: string) =>
+  /[a-z]/.test(k) ? new RegExp(`(^|[^a-z])${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(t) : t.includes(k);
 const any = (t: string, ks: string[]) => ks.some(k => has(t, k));
 const pick = <T,>(t: string, table: [T, string[]][]) => table.find(([, ks]) => any(t, ks))?.[0] ?? null;
 

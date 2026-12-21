@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Settings, Tx } from '../types';
 import { missingFields } from './finance';
 import { parseLocal } from './parser';
+import { DEFAULT_POCKETS } from './pockets';
 
 export interface State { settings: Settings; txs: Tx[] }
 const KEY = 'mezaneyti:v1';
@@ -11,7 +12,7 @@ const defaults = (): State => ({
     lang: navigator.language.startsWith('ar') ? 'ar' : 'en',
     theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
     name: '',
-    openingBalance: 0,
+    pockets: DEFAULT_POCKETS(),
     onboarded: false,
   },
   txs: [],
@@ -20,7 +21,14 @@ const defaults = (): State => ({
 function load(): State {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? '');
-    if (s?.settings && Array.isArray(s.txs)) return s;
+    if (s?.settings && Array.isArray(s.txs)) {
+      // Data saved before pockets existed: old opening balance goes to the first pocket.
+      if (!s.settings.pockets?.length) s.settings.pockets = DEFAULT_POCKETS(s.settings.openingBalance ?? 0);
+      delete s.settings.openingBalance;
+      const first = s.settings.pockets[0].id;
+      s.txs = s.txs.map((t: Tx) => (t.pocket ? t : { ...t, pocket: first }));
+      return s;
+    }
   } catch { /* first run */ }
   return defaults();
 }
@@ -33,21 +41,21 @@ export function useStore() {
 
 export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
 
-export function makeTx(text: string, d = parseLocal(text), date = new Date()): Tx {
-  return { ...d, id: uid(), text, date: date.toISOString(), incomplete: missingFields(d).length > 0 };
+export function makeTx(text: string, d = parseLocal(text), date = new Date(), pocket = 'household'): Tx {
+  return { ...d, id: uid(), pocket, text, date: date.toISOString(), incomplete: missingFields(d).length > 0 };
 }
 
-const SAMPLES: [number, string][] = [
-  [6, 'قبضت 15000'],
-  [5, 'سحبت 2000 من ATM'],
-  [4, 'دفعت 120 خضار كاش'],
-  [3, 'حولت لماما 500 على إنستاباي'],
-  [2, 'uber 85 visa'],
-  [2, 'استلفت 500 من Ahmed'],
-  [1, 'كشري 65 كاش'],
-  [0, 'دفعت فاتورة الكهربا'],
+const SAMPLES: [number, string, string][] = [
+  [6, 'قبضت 15000', 'personal'],
+  [5, 'سحبت 2000 من ATM', 'personal'],
+  [4, 'دفعت 120 خضار كاش', 'household'],
+  [3, 'حولت لماما 500 على إنستاباي', 'personal'],
+  [2, 'uber 85 visa', 'personal'],
+  [2, 'استلفت 500 من Ahmed', 'personal'],
+  [1, 'كشري 65 كاش', 'personal'],
+  [0, 'دفعت فاتورة الكهربا', 'household'],
 ];
 
 export const sampleTxs = (now = new Date()): Tx[] =>
-  SAMPLES.map(([ago, text], i) =>
-    makeTx(text, undefined, new Date(now.getTime() - ago * 864e5 - (SAMPLES.length - i) * 36e5))).reverse();
+  SAMPLES.map(([ago, text, pocket], i) =>
+    makeTx(text, undefined, new Date(now.getTime() - ago * 864e5 - (SAMPLES.length - i) * 36e5), pocket)).reverse();

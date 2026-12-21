@@ -16,9 +16,12 @@ const Field = ({ label, warn, children }: { label: string; warn?: boolean; child
   </label>
 );
 
-interface Props { tx: Tx; t: T; onSave: (tx: Tx) => void; onDelete: (id: string) => void; onClose: () => void }
+interface Props {
+  tx: Tx; t: T; pockets: { id: string; label: string }[];
+  onSave: (tx: Tx) => void; onDelete: (id: string) => void; onClose: () => void;
+}
 
-export function ReviewSheet({ tx, t, onSave, onDelete, onClose }: Props) {
+export function ReviewSheet({ tx, t, pockets, onSave, onDelete, onClose }: Props) {
   const [f, setF] = useState(tx);
   const set = (p: Partial<Tx>) => setF(x => ({ ...x, ...p }));
   const miss = missingFields(f);
@@ -32,6 +35,13 @@ export function ReviewSheet({ tx, t, onSave, onDelete, onClose }: Props) {
         <p className="mt-1 text-sm text-slate-500">{t.youWrote}: <span dir="auto">“{tx.text}”</span></p>
 
         <form className="mt-4 grid gap-3" onSubmit={e => { e.preventDefault(); onSave({ ...f, person: f.person?.trim() || null }); }}>
+          {pockets.length > 1 && (
+            <Field label={t.pocket}>
+              <select className="inp" value={f.pocket} onChange={e => set({ pocket: e.target.value })}>
+                {pockets.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+              </select>
+            </Field>
+          )}
           <Field label={t.type}>
             <select className="inp" value={f.type} onChange={e => set({ type: e.target.value as TxType })}>
               {TYPES.map(x => <option key={x} value={x}>{t.types[x]}</option>)}

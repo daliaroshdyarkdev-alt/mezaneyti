@@ -9,13 +9,14 @@ const VKEY = 'mezaneyti:voiceLang';
 interface Props {
   t: T;
   lang: Lang;
+  target?: string;
   onCapture: (text: string) => Promise<Tx>;
   onAnswer: (tx: Tx, answer: string) => Promise<Tx>;
   onLater: () => void;
   onEdit: (tx: Tx) => void;
 }
 
-export function QuickCapture({ t, lang, onCapture, onAnswer, onLater, onEdit }: Props) {
+export function QuickCapture({ t, target, onCapture, onAnswer, onLater, onEdit }: Props) {
   const [text, setText] = useState('');
   const [ans, setAns] = useState('');
   const [pending, setPending] = useState<Tx | null>(null);
@@ -77,7 +78,10 @@ export function QuickCapture({ t, lang, onCapture, onAnswer, onLater, onEdit }: 
 
   return (
     <section className="rounded-3xl bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-lg shadow-emerald-900/10">
-      <h2 className="text-lg font-semibold">{t.captureTitle}</h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h2 className="text-lg font-semibold">{t.captureTitle}</h2>
+        {target && <span className="text-xs font-medium text-emerald-100">{t.savingTo(target)}</span>}
+      </div>
       <form onSubmit={submit} className="mt-3 flex items-center gap-2 rounded-2xl bg-white p-1.5 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
         <input value={text} onChange={e => setText(e.target.value)} placeholder={t.capturePh} dir="auto" aria-label={t.captureTitle}
           className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-base outline-none placeholder:text-slate-400" />

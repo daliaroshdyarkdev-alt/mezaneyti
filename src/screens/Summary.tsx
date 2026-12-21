@@ -3,7 +3,7 @@ import { weekly } from '../lib/finance';
 import { money, shortDate, type T } from '../lib/i18n';
 import { Card, Stat } from '../components/ui';
 
-export function Summary({ t, lang, txs }: { t: T; lang: Lang; txs: Tx[] }) {
+export function Summary({ t, lang, txs, scope }: { t: T; lang: Lang; txs: Tx[]; scope?: string }) {
   const w = weekly(txs);
   const max = Math.max(1, ...w.perDay);
   const cats = (Object.entries(w.byCat) as [Category, number][]).sort((a, b) => b[1] - a[1]);
@@ -13,7 +13,7 @@ export function Summary({ t, lang, txs }: { t: T; lang: Lang; txs: Tx[] }) {
   return (
     <div className="grid grid-cols-1 gap-4">
       <header>
-        <h1 className="text-2xl font-bold">{t.week}</h1>
+        <h1 className="text-2xl font-bold">{t.week}{scope && <span className="text-emerald-700 dark:text-emerald-400"> · {scope}</span>}</h1>
         <p className="text-sm text-slate-500"><bdi>{shortDate(w.start.toISOString(), lang)} – {shortDate(end, lang)}</bdi></p>
       </header>
 

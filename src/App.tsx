@@ -4,6 +4,7 @@ import { useStore, makeTx, sampleTxs } from './lib/store';
 import { missingFields } from './lib/finance';
 import { mergeAnswer } from './lib/parser';
 import { dict, savedMsg } from './lib/i18n';
+import { DEFAULT_POCKETS, detectPocket, pocketLabel } from './lib/pockets';
 import { assistant } from './services/assistant';
 import { Icon } from './components/ui';
 import { Onboarding } from './screens/Onboarding';
@@ -21,6 +22,7 @@ export default function App() {
   const { settings: s, txs } = state;
   const t = dict[s.lang];
   const [tab, setTab] = useState<Tab>('home');
+  const [pocket, setPocket] = useState('all');
   const [editing, setEditing] = useState<Tx | null>(null);
   const [toast, setToast] = useState<{ msg: string; undo?: Tx[] } | null>(null);
 
@@ -37,9 +39,18 @@ export default function App() {
     return () => clearTimeout(id);
   }, [toast]);
 
+  // Pocket scope: 'all' or one pocket id. Everything shown (balance, totals, list, summary) follows it.
+  const pockets = s.pockets.map(p => ({ id: p.id, label: pocketLabel(p, t) }));
+  const sel = s.pockets.some(p => p.id === pocket) ? pocket : 'all';
+  const viewTxs = sel === 'all' ? txs : txs.filter(x => x.pocket === sel);
+  const opening = s.pockets.filter(p => sel === 'all' || p.id === sel).reduce((a, p) => a + (Number(p.opening) || 0), 0);
+  const target = sel === 'all' ? s.pockets[0].id : sel;
+  const withPocket = (msg: string, id: string) =>
+    pockets.length > 1 ? `${msg} · ${pockets.find(p => p.id === id)?.label ?? ''}` : msg;
+
   const setSettings = (p: Partial<Settings>) => setState(st => ({ ...st, settings: { ...st.settings, ...p } }));
 
-  /** Every data change goes through here so it can be undone. */
+  /** Every transaction change goes through here so it can be undone. */
   const commit = (next: Tx[], msg: string) => {
     const prev = latest.current.txs;
     latest.current = { ...latest.current, txs: next };
@@ -48,8 +59,9 @@ export default function App() {
   };
 
   const capture = async (text: string) => {
-    const tx = makeTx(text, await assistant.extract(text, s.lang));
-    commit([tx, ...latest.current.txs], savedMsg(tx, t));
+    const pk = detectPocket(text, s.pockets) ?? target;
+    const tx = makeTx(text, await assistant.extract(text, s.lang), new Date(), pk);
+    commit([tx, ...latest.current.txs], withPocket(savedMsg(tx, t), pk));
     return tx;
   };
 
@@ -70,10 +82,26 @@ export default function App() {
     setEditing(null);
   };
 
+  const deletePocket = (id: string) => {
+    const rest = latest.current.settings.pockets.filter(p => p.id !== id);
+    if (!rest.length) return;
+    setState(st => ({
+      settings: { ...st.settings, pockets: rest },
+      txs: st.txs.map(x => (x.pocket === id ? { ...x, pocket: rest[0].id } : x)),
+    }));
+  };
+
+  const loadDemo = () => {
+    const ps = latest.current.settings.pockets;
+    const missing = DEFAULT_POCKETS().filter(d => !ps.some(p => p.id === d.id));
+    if (missing.length) setSettings({ pockets: [...ps, ...missing] });
+    commit(sampleTxs(), t.updated);
+  };
+
   if (!s.onboarded) {
     return (
       <Onboarding initialLang={s.lang} onDone={r => setState({
-        settings: { ...s, lang: r.lang, name: r.name, openingBalance: r.openingBalance, onboarded: true },
+        settings: { ...s, lang: r.lang, name: r.name, pockets: DEFAULT_POCKETS(r.openingBalance), onboarded: true },
         txs: r.sample ? sampleTxs() : [],
       })} />
     );
@@ -85,12 +113,15 @@ export default function App() {
     <>
       <main className="mx-auto max-w-md px-4 pb-28 pt-6 md:max-w-4xl">
         {tab === 'home' && (
-          <Dashboard s={s} t={t} txs={txs} onOpen={setEditing}
+          <Dashboard s={s} t={t} txs={viewTxs} opening={opening} pockets={pockets} sel={sel} onSel={setPocket} target={target}
+            onOpen={setEditing} onSettings={() => setTab('settings')}
             capture={{ onCapture: capture, onAnswer: answer, onLater: () => setToast({ msg: t.savedLater }), onEdit: tx => setEditing(latest.current.txs.find(x => x.id === tx.id) ?? tx) }} />
         )}
-        {tab === 'summary' && <Summary t={t} lang={s.lang} txs={txs} />}
+        {tab === 'summary' && (
+          <Summary t={t} lang={s.lang} txs={viewTxs} scope={pockets.length > 1 && sel !== 'all' ? pockets.find(p => p.id === sel)?.label : undefined} />
+        )}
         {tab === 'settings' && (
-          <SettingsScreen s={s} t={t} set={setSettings} onDemo={() => commit(sampleTxs(), t.updated)} onClear={() => commit([], t.deleted)} />
+          <SettingsScreen s={s} t={t} set={setSettings} onDeletePocket={deletePocket} onDemo={loadDemo} onClear={() => commit([], t.deleted)} />
         )}
       </main>
 
@@ -106,7 +137,9 @@ export default function App() {
         </div>
       </nav>
 
-      {editing && <ReviewSheet key={editing.id} tx={editing} t={t} onSave={save} onDelete={remove} onClose={() => setEditing(null)} />}
+      {editing && (
+        <ReviewSheet key={editing.id} tx={editing} t={t} pockets={pockets} onSave={save} onDelete={remove} onClose={() => setEditing(null)} />
+      )}
 
       {toast && (
         <div role="status" className="fixed inset-x-0 bottom-20 z-50 flex justify-center px-4">
