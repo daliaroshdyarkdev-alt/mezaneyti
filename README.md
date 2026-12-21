@@ -1,0 +1,35 @@
+# Mezaneyti · ميزانيتي
+
+## How to run
+
+```
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. `npm run build` type-checks and builds to `dist/`. Requires Node 18+.
+
+## What is implemented
+
+- Bilingual onboarding (Arabic/English, name, opening balance, optional sample data).
+- Dashboard: current balance, this month's income, spending and money left, what you owe or are owed, recent transactions.
+- Quick capture with text and a microphone (browser speech recognition, `ar-EG` / `en-US`). It understands Egyptian Arabic, Franco-Arabic, English and mixed input, including Arabic digits.
+- Extraction of amount, type (expense, income, sent to someone, between my accounts, borrowed, lent, repaid, got repaid), category, payment method (cash, InstaPay, mobile wallet, card, bank) and person.
+- Every entry is saved immediately. If details are missing, the app asks one short combined question, with "Answer later" (the entry is marked incomplete) and "Edit".
+- Review and edit screen, delete, and undo for every change.
+- Weekly summary: income, spending, net, spending by day and by category.
+- Settings: language (RTL for Arabic, LTR for English), light/dark mode, profile, reload sample data, delete everything.
+- Balances and totals are plain deterministic JavaScript (`src/lib/finance.ts`). Transfers between your own accounts never count as spending or income. Loans move the balance but are not income or spending. Entries without an amount are left out of totals.
+- Data is stored in `localStorage`.
+
+## What is mocked
+
+- The "AI" is a local rule-based parser (`src/lib/parser.ts`). The service in `src/services/assistant.ts` is the plug-in point for a real model: set `VITE_ASSISTANT_URL` to your own backend endpoint (`POST {text, lang}` → `{type, amount, category, method, person}`). Its output is validated, and the app falls back to the local parser if the call fails. API keys stay on that backend and never reach the app.
+- Voice input uses the browser's built-in speech recognition (works in Chrome and Edge, not in Firefox).
+- No accounts, sync, bank or SMS integration. The sample transactions are made up.
+
+## Recommended next three steps
+
+1. Connect a real LLM through a small backend proxy behind `AssistantService`, and grow the Egyptian test phrases into an automated test suite.
+2. Track separate accounts and wallets (cash, bank, InstaPay, Vodafone Cash) with their own balances, plus per-person debt tracking.
+3. Add monthly budgets per category with gentle alerts, then wrap the app as an installable PWA or Capacitor mobile app.

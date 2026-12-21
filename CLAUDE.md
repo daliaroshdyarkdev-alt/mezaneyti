@@ -1,0 +1,21 @@
+# Mezaneyti · ميزانيتي
+
+Prototype AI personal-finance assistant for individuals in Egypt. Users log money in natural sentences (Egyptian Arabic, Franco-Arabic, English, mixed).
+React 18 + TypeScript + Vite 6 + Tailwind v4. Data in localStorage, no backend.
+
+## Commands
+- Run: `npm run dev` (http://localhost:5173)
+- Build / type-check: `npm run build`
+
+## Layout
+- `src/lib/finance.ts`: all balance/total math. Deterministic, never AI.
+- `src/lib/parser.ts`: local rule-based extraction (keyword tables) and clarification-answer merge.
+- `src/services/assistant.ts`: `AssistantService` interface; swap in a real AI via `VITE_ASSISTANT_URL`.
+- `src/lib/i18n.ts`: all UI strings (en/ar), Egyptian, friendly, non-judgmental tone.
+- `src/screens/*`, `src/components/*`: UI.
+
+## Conventions
+- Internal transfers (`internal`) never count as spending or income; loans are not income or spending.
+- Use logical Tailwind classes (`ms-`, `pe-`, `text-start`) so RTL works; Arabic sets `dir="rtl"` on `<html>`.
+- Single-column grids need `grid-cols-1` so they don't overflow on mobile.
+- Keep dependencies minimal.

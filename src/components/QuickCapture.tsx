@@ -1,0 +1,99 @@
+import { useState, type FormEvent } from 'react';
+import type { Lang, Tx } from '../types';
+import { missingFields } from '../lib/finance';
+import { EXAMPLES, question, type T } from '../lib/i18n';
+import { Icon } from './ui';
+
+interface Props {
+  t: T;
+  lang: Lang;
+  onCapture: (text: string) => Promise<Tx>;
+  onAnswer: (tx: Tx, answer: string) => Promise<Tx>;
+  onLater: () => void;
+  onEdit: (tx: Tx) => void;
+}
+
+export function QuickCapture({ t, lang, onCapture, onAnswer, onLater, onEdit }: Props) {
+  const [text, setText] = useState('');
+  const [ans, setAns] = useState('');
+  const [pending, setPending] = useState<Tx | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [hint, setHint] = useState('');
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const v = text.trim();
+    if (!v || busy) return;
+    setBusy(true);
+    try {
+      const tx = await onCapture(v);
+      setText('');
+      setPending(tx.incomplete ? tx : null);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submitAnswer = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!pending || !ans.trim()) return;
+    const n = await onAnswer(pending, ans.trim());
+    setAns('');
+    setPending(n.incomplete ? n : null);
+  };
+
+  const mic = () => {
+    const w = window as unknown as Record<string, new () => any>;
+    const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!SR) return setHint(t.noMic);
+    const r = new SR();
+    r.lang = lang === 'ar' ? 'ar-EG' : 'en-US';
+    r.onresult = (e: any) => setText(e.results[0][0].transcript);
+    r.onerror = () => setHint(t.noMic);
+    r.onend = () => { setListening(false); setHint(''); };
+    setListening(true);
+    setHint(t.listening);
+    r.start();
+  };
+
+  return (
+    <section className="rounded-3xl bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-lg shadow-emerald-900/10">
+      <h2 className="text-lg font-semibold">{t.captureTitle}</h2>
+      <form onSubmit={submit} className="mt-3 flex items-center gap-2 rounded-2xl bg-white p-1.5 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+        <input value={text} onChange={e => setText(e.target.value)} placeholder={t.capturePh} dir="auto" aria-label={t.captureTitle}
+          className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-base outline-none placeholder:text-slate-400" />
+        <button type="button" onClick={mic} aria-label="Microphone"
+          className={`grid size-11 shrink-0 place-items-center rounded-xl transition ${listening ? 'animate-pulse bg-rose-500 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'}`}>
+          <Icon name="mic" />
+        </button>
+        <button disabled={!text.trim() || busy} aria-label="Save" className="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white transition hover:bg-emerald-700 disabled:opacity-40">
+          <Icon name="send" className="size-5 rtl:-scale-x-100" />
+        </button>
+      </form>
+      {hint && <p className="mt-2 text-sm text-emerald-50">{hint}</p>}
+
+      {pending ? (
+        <div className="mt-3 rounded-2xl bg-white p-4 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+          <p className="truncate text-sm text-slate-500" dir="auto">“{pending.text}”</p>
+          <p className="mt-1 font-semibold">{question(missingFields(pending), t)}</p>
+          <form onSubmit={submitAnswer} className="mt-3 flex gap-2">
+            <input autoFocus value={ans} onChange={e => setAns(e.target.value)} placeholder={t.answerPh} dir="auto" className="inp" />
+            <button className="btn-primary shrink-0" disabled={!ans.trim()}>{t.answer}</button>
+          </form>
+          <div className="mt-2 flex gap-1 text-sm">
+            <button className="btn-ghost px-2 py-1.5" onClick={() => { setPending(null); onLater(); }}>{t.later}</button>
+            <button className="btn-ghost px-2 py-1.5" onClick={() => { onEdit(pending); setPending(null); }}>{t.edit}</button>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <span className="text-sm text-emerald-100">{t.tryThese}</span>
+          {EXAMPLES.map(x => (
+            <button key={x} onClick={() => setText(x)} dir="auto" className="rounded-full bg-white/15 px-3 py-1 text-sm transition hover:bg-white/25">{x}</button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
