@@ -2,6 +2,10 @@
 
 ## How to run
 
+Live (auto-deployed from `main` via GitHub Pages): https://daliaroshdyarkdev-alt.github.io/mezaneyti/
+
+Locally:
+
 ```
 npm install
 npm run dev
