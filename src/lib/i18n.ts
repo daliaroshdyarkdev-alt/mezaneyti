@@ -14,6 +14,7 @@ const en = {
   captureTitle: 'What did you spend or receive?',
   capturePh: 'e.g. 120 khodar cash',
   listening: 'Listening… say it like you’d text a friend.',
+  voiceLang: 'Voice language',
   micErr: {
     'not-allowed': 'Microphone access is blocked. Allow it from the lock icon next to the address bar, then tap the mic again.',
     network: 'Voice needs an internet connection and Chrome, Edge or Safari. Typing works great too.',
@@ -85,6 +86,7 @@ const ar: Dict = {
   captureTitle: 'صرفت أو قبضت إيه؟',
   capturePh: 'مثلاً: دفعت 120 خضار كاش',
   listening: 'بسمعك… قولها زي ما بتكلم صاحبك.',
+  voiceLang: 'لغة الصوت',
   micErr: {
     'not-allowed': 'الميكروفون مقفول. اسمح بيه من علامة القفل جنب العنوان، وبعدين دوس على المايك تاني.',
     network: 'الصوت محتاج نت ومتصفح Chrome أو Edge أو Safari. الكتابة شغالة تمام برضه.',

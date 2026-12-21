@@ -4,6 +4,8 @@ import { missingFields } from '../lib/finance';
 import { EXAMPLES, question, type T } from '../lib/i18n';
 import { Icon } from './ui';
 
+const VKEY = 'mezaneyti:voiceLang';
+
 interface Props {
   t: T;
   lang: Lang;
@@ -21,6 +23,13 @@ export function QuickCapture({ t, lang, onCapture, onAnswer, onLater, onEdit }: 
   const [listening, setListening] = useState(false);
   const [hint, setHint] = useState('');
   const rec = useRef<any>(null);
+  // Voice language is separate from the UI language: most users speak Egyptian Arabic even with an English UI.
+  const [vLang, setVLang] = useState<Lang>(() => (localStorage.getItem(VKEY) as Lang) || 'ar');
+  const toggleVoice = () => {
+    const n = vLang === 'ar' ? 'en' : 'ar';
+    setVLang(n);
+    localStorage.setItem(VKEY, n);
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -51,7 +60,7 @@ export function QuickCapture({ t, lang, onCapture, onAnswer, onLater, onEdit }: 
     if (!SR) return setHint(t.micErr.unsupported);
     const r = new SR();
     let failed = false;
-    r.lang = lang === 'ar' ? 'ar-EG' : 'en-US';
+    r.lang = vLang === 'ar' ? 'ar-EG' : 'en-US';
     r.interimResults = true;
     r.onresult = (e: any) => setText(Array.from(e.results as ArrayLike<any>).map(x => x[0].transcript).join(''));
     r.onerror = (e: any) => {
@@ -72,6 +81,10 @@ export function QuickCapture({ t, lang, onCapture, onAnswer, onLater, onEdit }: 
       <form onSubmit={submit} className="mt-3 flex items-center gap-2 rounded-2xl bg-white p-1.5 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
         <input value={text} onChange={e => setText(e.target.value)} placeholder={t.capturePh} dir="auto" aria-label={t.captureTitle}
           className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-base outline-none placeholder:text-slate-400" />
+        <button type="button" onClick={toggleVoice} title={t.voiceLang} aria-label={`${t.voiceLang}: ${vLang === 'ar' ? 'العربية' : 'English'}`}
+          className="h-11 min-w-9 shrink-0 rounded-xl px-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+          {vLang === 'ar' ? 'ع' : 'EN'}
+        </button>
         <button type="button" onClick={mic} aria-label="Microphone"
           className={`grid size-11 shrink-0 place-items-center rounded-xl transition ${listening ? 'animate-pulse bg-rose-500 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'}`}>
           <Icon name="mic" />

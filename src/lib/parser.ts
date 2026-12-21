@@ -12,6 +12,42 @@ export const norm = (s: string) =>
     .replace(/٫/g, '.').replace(/٬/g, ',')
     .toLowerCase();
 
+// Egyptian Arabic number words (as typed or as speech-to-text returns them), on normalized text.
+const UNITS: Record<string, number> = {
+  اتنين: 2, اثنين: 2, تلاته: 3, ثلاثه: 3, اربعه: 4, خمسه: 5, سته: 6, سبعه: 7, تمانيه: 8, ثمانيه: 8, تسعه: 9, عشره: 10,
+  حداشر: 11, اتناشر: 12, تلتاشر: 13, اربعتاشر: 14, خمستاشر: 15, ستاشر: 16, سبعتاشر: 17, تمنتاشر: 18, تسعتاشر: 19,
+  عشرين: 20, تلاتين: 30, ثلاثين: 30, اربعين: 40, خمسين: 50, ستين: 60, سبعين: 70, تمانين: 80, ثمانين: 80, تسعين: 90,
+};
+const HUNDREDS: Record<string, number> = {
+  ميه: 100, مايه: 100, مائه: 100, مئه: 100, ميتين: 200, مئتين: 200, مائتين: 200, تلتميه: 300, ثلاثمائه: 300, ربعميه: 400,
+  اربعميه: 400, اربعمائه: 400, خمسميه: 500, خمسمائه: 500, ستميه: 600, ستمائه: 600, سبعميه: 700, سبعمائه: 700,
+  تمنميه: 800, ثمانمائه: 800, تسعميه: 900, تسعمائه: 900,
+};
+const BEFORE_K: Record<string, number> = { تلات: 3, ثلاث: 3, اربع: 4, خمس: 5, ست: 6, سبع: 7, تمن: 8, ثمان: 8, تسع: 9, عشر: 10 };
+const THOUSAND = new Set(['الف', 'الاف', 'تلاف']);
+
+/** "ميه وعشرين" → "120", "خمستاشر الف" → "15000", "الف ونص" → "1500", "تلات الاف" → "3000". */
+export function wordsToDigits(t: string): string {
+  if (/\d/.test(t)) return t; // digits win: "ازازة ميه 10" is water for 10, not 100
+  const toks = t.split(/\s+/), out: string[] = [];
+  let total = 0, cur = 0, last = 1, run = false;
+  const flush = () => { if (run) out.push(String(total + cur)); total = cur = 0; last = 1; run = false; };
+  toks.forEach((tok, i) => {
+    const w = run && tok.length > 1 && tok.startsWith('و') ? tok.slice(1) : tok; // "وعشرين" → "عشرين"
+    const next = toks[i + 1] ?? '';
+    if (/^\d+$/.test(w) && THOUSAND.has(next)) { flush(); cur = Number(w); run = true; }
+    else if (w in UNITS) { cur += UNITS[w]; run = true; last = 1; }
+    else if (w in HUNDREDS) { cur += HUNDREDS[w]; run = true; last = 100; }
+    else if (w in BEFORE_K && THOUSAND.has(next)) { cur += BEFORE_K[w]; run = true; }
+    else if (THOUSAND.has(w)) { total += (cur || 1) * 1000; cur = 0; run = true; last = 1000; }
+    else if (w === 'الفين') { total += 2000; run = true; last = 1000; }
+    else if (w === 'نص' && run && last > 1) { cur += last / 2; }
+    else { flush(); out.push(tok); }
+  });
+  flush();
+  return out.join(' ');
+}
+
 // Latin keywords must start a word ("atm" must not match "fatma"); Arabic ones may carry prefixes (ب، ل، و، ال).
 const has = (t: string, k: string) => (/[a-z]/.test(k) ? new RegExp(`(^|[^a-z])${k}`).test(t) : t.includes(k));
 const any = (t: string, ks: string[]) => ks.some(k => has(t, k));
@@ -67,7 +103,7 @@ function findPerson(raw: string, loose: boolean): string | null {
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 
 export function parseLocal(raw: string): Draft {
-  const t = norm(raw);
+  const t = wordsToDigits(norm(raw));
   const m = t.match(/(\d[\d,]*(?:\.\d+)?)(?:\s*(k|alf|الف)(?![a-z\u0600-\u06ff]))?/);
   const amount = m ? parseFloat(m[1].replace(/,/g, '')) * (m[2] ? 1000 : 1) : null;
   const method = pick(t, METHOD_KW);
