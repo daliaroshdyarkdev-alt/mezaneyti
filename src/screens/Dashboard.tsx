@@ -15,13 +15,12 @@ interface Props {
   pockets: PocketOpt[];
   sel: string;
   onSel: (id: string) => void;
-  target: string;
-  capture: Omit<Parameters<typeof QuickCapture>[0], 't' | 'lang' | 'target'>;
+  capture: Omit<Parameters<typeof QuickCapture>[0], 't' | 'lang' | 'target' | 'pockets'>;
   onOpen: (tx: Tx) => void;
   onSettings: () => void;
 }
 
-export function Dashboard({ s, t, txs, opening, pockets, sel, onSel, target, capture, onOpen, onSettings }: Props) {
+export function Dashboard({ s, t, txs, opening, pockets, sel, onSel, capture, onOpen, onSettings }: Props) {
   const [all, setAll] = useState(false);
   const sorted = [...txs].sort((a, b) => b.date.localeCompare(a.date));
   const shown = all ? sorted : sorted.slice(0, 6);
@@ -56,7 +55,7 @@ export function Dashboard({ s, t, txs, opening, pockets, sel, onSel, target, cap
           </div>
         )}
 
-        <QuickCapture t={t} lang={s.lang} target={multi ? labelOf(target) : undefined} {...capture} />
+        <QuickCapture t={t} lang={s.lang} pockets={pockets} target={multi && sel !== 'all' ? labelOf(sel) : undefined} {...capture} />
 
         <Card>
           <p className="text-sm text-slate-500 dark:text-slate-400">{t.balance}{multi && sel !== 'all' && ` · ${labelOf(sel)}`}</p>

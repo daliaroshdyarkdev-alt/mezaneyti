@@ -10,13 +10,15 @@ interface Props {
   t: T;
   lang: Lang;
   target?: string;
+  pockets: { id: string; label: string }[];
+  onPickPocket: (tx: Tx, pocket: string) => Tx;
   onCapture: (text: string) => Promise<Tx>;
   onAnswer: (tx: Tx, answer: string) => Promise<Tx>;
   onLater: () => void;
   onEdit: (tx: Tx) => void;
 }
 
-export function QuickCapture({ t, target, onCapture, onAnswer, onLater, onEdit }: Props) {
+export function QuickCapture({ t, target, pockets, onPickPocket, onCapture, onAnswer, onLater, onEdit }: Props) {
   const [text, setText] = useState('');
   const [ans, setAns] = useState('');
   const [pending, setPending] = useState<Tx | null>(null);
@@ -80,7 +82,7 @@ export function QuickCapture({ t, target, onCapture, onAnswer, onLater, onEdit }
     <section className="rounded-3xl bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-lg shadow-emerald-900/10">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <h2 className="text-lg font-semibold">{t.captureTitle}</h2>
-        {target && <span className="text-xs font-medium text-emerald-100">{t.savingTo(target)}</span>}
+        {pockets.length > 1 && <span className="text-xs font-medium text-emerald-100">{target ? t.savingTo(target) : t.autoPocket}</span>}
       </div>
       <form onSubmit={submit} className="mt-3 flex items-center gap-2 rounded-2xl bg-white p-1.5 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
         <input value={text} onChange={e => setText(e.target.value)} placeholder={t.capturePh} dir="auto" aria-label={t.captureTitle}
@@ -103,10 +105,20 @@ export function QuickCapture({ t, target, onCapture, onAnswer, onLater, onEdit }
         <div className="mt-3 rounded-2xl bg-white p-4 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
           <p className="truncate text-sm text-slate-500" dir="auto">“{pending.text}”</p>
           <p className="mt-1 font-semibold">{question(missingFields(pending), t)}</p>
-          <form onSubmit={submitAnswer} className="mt-3 flex gap-2">
+          {pending.pocket === '' && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {pockets.map(p => (
+                <button key={p.id} onClick={() => { const n = onPickPocket(pending, p.id); setPending(n.incomplete ? n : null); }}
+                  className="rounded-full bg-emerald-50 px-4 py-1.5 text-sm font-medium text-emerald-800 ring-1 ring-emerald-200 transition hover:bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-200 dark:ring-emerald-800">
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {missingFields(pending).some(f => f !== 'pocket') && <form onSubmit={submitAnswer} className="mt-3 flex gap-2">
             <input autoFocus value={ans} onChange={e => setAns(e.target.value)} placeholder={t.answerPh} dir="auto" className="inp" />
             <button className="btn-primary shrink-0" disabled={!ans.trim()}>{t.answer}</button>
-          </form>
+          </form>}
           <div className="mt-2 flex gap-1 text-sm">
             <button className="btn-ghost px-2 py-1.5" onClick={() => { setPending(null); onLater(); }}>{t.later}</button>
             <button className="btn-ghost px-2 py-1.5" onClick={() => { onEdit(pending); setPending(null); }}>{t.edit}</button>

@@ -6,7 +6,7 @@ export type Method = 'cash' | 'instapay' | 'wallet' | 'card' | 'bank';
 export type Category =
   | 'groceries' | 'food' | 'transport' | 'bills' | 'rent' | 'health'
   | 'shopping' | 'fun' | 'education' | 'family' | 'salary' | 'other';
-export type Field = 'amount' | 'category' | 'person';
+export type Field = 'amount' | 'category' | 'person' | 'pocket';
 
 /** What the assistant (local parser or a real AI) extracts from a sentence. */
 export interface Draft {
@@ -21,12 +21,14 @@ export interface Draft {
 export interface Pocket {
   id: string;
   name: string;
+  /** Short description ("groceries, bills, rent") used to route entries to this pocket. */
+  desc: string;
   opening: number;
 }
 
 export interface Tx extends Draft {
   id: string;
-  pocket: string;
+  pocket: string; // '' = not decided yet (asked in the clarification)
   text: string;
   date: string; // ISO
   note?: string;

@@ -4,7 +4,7 @@ import { useStore, makeTx, sampleTxs } from './lib/store';
 import { missingFields } from './lib/finance';
 import { mergeAnswer } from './lib/parser';
 import { dict, savedMsg } from './lib/i18n';
-import { DEFAULT_POCKETS, detectPocket, pocketLabel } from './lib/pockets';
+import { DEFAULT_POCKETS, choosePocket, detectPocket, guessByDesc, pocketLabel } from './lib/pockets';
 import { assistant } from './services/assistant';
 import { Icon } from './components/ui';
 import { Onboarding } from './screens/Onboarding';
@@ -44,9 +44,10 @@ export default function App() {
   const sel = s.pockets.some(p => p.id === pocket) ? pocket : 'all';
   const viewTxs = sel === 'all' ? txs : txs.filter(x => x.pocket === sel);
   const opening = s.pockets.filter(p => sel === 'all' || p.id === sel).reduce((a, p) => a + (Number(p.opening) || 0), 0);
-  const target = sel === 'all' ? s.pockets[0].id : sel;
-  const withPocket = (msg: string, id: string) =>
-    pockets.length > 1 ? `${msg} · ${pockets.find(p => p.id === id)?.label ?? ''}` : msg;
+  const withPocket = (msg: string, id: string) => {
+    const label = pockets.length > 1 && pockets.find(p => p.id === id)?.label;
+    return label ? `${msg} · ${label}` : msg;
+  };
 
   const setSettings = (p: Partial<Settings>) => setState(st => ({ ...st, settings: { ...st.settings, ...p } }));
 
@@ -59,15 +60,28 @@ export default function App() {
   };
 
   const capture = async (text: string) => {
-    const pk = detectPocket(text, s.pockets) ?? target;
-    const tx = makeTx(text, await assistant.extract(text, s.lang), new Date(), pk);
+    const d = await assistant.extract(text, s.lang);
+    const pk = choosePocket(text, d.category, s.pockets, sel);
+    const tx = makeTx(text, d, new Date(), pk);
     commit([tx, ...latest.current.txs], withPocket(savedMsg(tx, t), pk));
     return tx;
   };
 
   const answer = async (tx: Tx, ans: string) => {
-    const n = mergeAnswer(tx, await assistant.extract(ans, s.lang), ans);
-    commit(latest.current.txs.map(x => (x.id === tx.id ? n : x)), n.incomplete ? t.savedPartial : savedMsg(n, t));
+    let n = mergeAnswer(tx, await assistant.extract(ans, s.lang), ans);
+    if (n.pocket === '') {
+      // The answer may name the pocket, or the new category may now match a pocket description.
+      const pk = detectPocket(ans, s.pockets) ?? guessByDesc(`${tx.text} ${ans}`, n.category, s.pockets) ?? '';
+      n = { ...n, pocket: pk, incomplete: missingFields({ ...n, pocket: pk }).length > 0 };
+    }
+    commit(latest.current.txs.map(x => (x.id === tx.id ? n : x)), n.incomplete ? t.savedPartial : withPocket(savedMsg(n, t), n.pocket));
+    return n;
+  };
+
+  const pickPocket = (tx: Tx, pk: string) => {
+    const cur = latest.current.txs.find(x => x.id === tx.id) ?? tx;
+    const n = { ...cur, pocket: pk, incomplete: missingFields({ ...cur, pocket: pk }).length > 0 };
+    commit(latest.current.txs.map(x => (x.id === tx.id ? n : x)), n.incomplete ? t.savedPartial : withPocket(t.updated, pk));
     return n;
   };
 
@@ -93,7 +107,7 @@ export default function App() {
 
   const loadDemo = () => {
     const ps = latest.current.settings.pockets;
-    const missing = DEFAULT_POCKETS().filter(d => !ps.some(p => p.id === d.id));
+    const missing = DEFAULT_POCKETS(0, s.lang).filter(d => !ps.some(p => p.id === d.id));
     if (missing.length) setSettings({ pockets: [...ps, ...missing] });
     commit(sampleTxs(), t.updated);
   };
@@ -101,7 +115,7 @@ export default function App() {
   if (!s.onboarded) {
     return (
       <Onboarding initialLang={s.lang} onDone={r => setState({
-        settings: { ...s, lang: r.lang, name: r.name, pockets: DEFAULT_POCKETS(r.openingBalance), onboarded: true },
+        settings: { ...s, lang: r.lang, name: r.name, pockets: DEFAULT_POCKETS(r.openingBalance, r.lang), onboarded: true },
         txs: r.sample ? sampleTxs() : [],
       })} />
     );
@@ -113,9 +127,9 @@ export default function App() {
     <>
       <main className="mx-auto max-w-md px-4 pb-28 pt-6 md:max-w-4xl">
         {tab === 'home' && (
-          <Dashboard s={s} t={t} txs={viewTxs} opening={opening} pockets={pockets} sel={sel} onSel={setPocket} target={target}
+          <Dashboard s={s} t={t} txs={viewTxs} opening={opening} pockets={pockets} sel={sel} onSel={setPocket}
             onOpen={setEditing} onSettings={() => setTab('settings')}
-            capture={{ onCapture: capture, onAnswer: answer, onLater: () => setToast({ msg: t.savedLater }), onEdit: tx => setEditing(latest.current.txs.find(x => x.id === tx.id) ?? tx) }} />
+            capture={{ onCapture: capture, onAnswer: answer, onPickPocket: pickPocket, onLater: () => setToast({ msg: t.savedLater }), onEdit: tx => setEditing(latest.current.txs.find(x => x.id === tx.id) ?? tx) }} />
         )}
         {tab === 'summary' && (
           <Summary t={t} lang={s.lang} txs={viewTxs} scope={pockets.length > 1 && sel !== 'all' ? pockets.find(p => p.id === sel)?.label : undefined} />

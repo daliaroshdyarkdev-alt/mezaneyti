@@ -39,7 +39,7 @@ const en = {
   later: 'Answer later',
   edit: 'Edit',
   answerPh: 'e.g. 200, groceries',
-  q: { prefix: 'Quick one — ', amount: 'how much', category: 'what was it for', person: 'who was it with', join: ', and ', end: '?' } as Record<Field | 'prefix' | 'join' | 'end', string>,
+  q: { prefix: 'Quick one — ', amount: 'how much', category: 'what was it for', person: 'who was it with', pocket: 'which pocket', join: ', ', last: ', and ', end: '?' } as Record<Field | 'prefix' | 'join' | 'last' | 'end', string>,
   saved: { expense: 'Got it ✅', income: 'Payday! 🎉 Logged.', borrow: 'Logged as a loan — not income, nice try 😉', internal: 'Moving money between your own pockets — not counted as spending 👌', other: 'Logged ✅' },
   savedPartial: 'Saved ✅ — just one small detail missing.',
   savedLater: 'Saved as incomplete — finish it whenever.',
@@ -79,6 +79,13 @@ const en = {
   newPocket: 'New pocket',
   confirmDelPocket: (n: string, to: string) => `Delete “${n}”? Its entries will move to “${to}”.`,
   savingTo: (n: string) => `Saving to ${n}`,
+  autoPocket: 'Pocket picked automatically',
+  pocketDesc: 'What goes here?',
+  pocketDescPh: 'e.g. groceries, bills, rent',
+  pocketDescDefault: {
+    household: 'groceries, supermarket, bills, electricity, water, gas, internet, rent',
+    personal: 'eating out, coffee, transport, clothes, outings, netflix, gym',
+  },
 };
 
 type Dict = typeof en;
@@ -122,7 +129,7 @@ const ar: Dict = {
   later: 'أرد بعدين',
   edit: 'تعديل',
   answerPh: 'مثلاً: 200 خضار',
-  q: { prefix: 'سؤال سريع: ', amount: 'كام', category: 'كانت على إيه', person: 'مع مين', join: ' و', end: '؟' },
+  q: { prefix: 'سؤال سريع: ', amount: 'كام', category: 'كانت على إيه', person: 'مع مين', pocket: 'في أنهي جيب', join: ' و', last: ' و', end: '؟' },
   saved: { expense: 'اتسجلت ✅', income: 'قبضت؟ ألف مبروك 🎉 اتسجلت.', borrow: 'اتسجلت كسلفة — مش هنعدّها دخل 😉', internal: 'نقل فلوس بينك وبين نفسك — مش هنحسبه مصروف 👌', other: 'اتسجلت ✅' },
   savedPartial: 'اتسجلت ✅ — ناقص تفصيلة صغيرة بس.',
   savedLater: 'اتحفظت ناقصة — كمّلها وقت ما تحب.',
@@ -162,6 +169,13 @@ const ar: Dict = {
   newPocket: 'جيب جديد',
   confirmDelPocket: (n, to) => `تمسح "${n}"؟ معاملاته هتتنقل لـ "${to}".`,
   savingTo: n => `هيتسجل في: ${n}`,
+  autoPocket: 'الجيب بيتحدد تلقائي',
+  pocketDesc: 'بيتصرف منه على إيه؟',
+  pocketDescPh: 'مثلاً: خضار، فواتير، إيجار',
+  pocketDescDefault: {
+    household: 'خضار، بقالة، سوبر ماركت، فواتير، كهربا، مياه، غاز، انترنت، إيجار',
+    personal: 'أكل برا، قهوة، مواصلات، هدوم، خروجات، نتفليكس، جيم',
+  },
 };
 
 export const dict: Record<Lang, Dict> = { en, ar };
@@ -169,7 +183,11 @@ export type T = Dict;
 
 export const EXAMPLES = ['دفعت 120 خضار كاش', '120 khodar', 'حولت لماما 500 على إنستاباي', '1000 instapay for Farah', 'قبضت 15000', 'استلفت 500 من Ahmed'];
 
-export const question = (fields: Field[], t: T) => t.q.prefix + fields.map(f => t.q[f]).join(t.q.join) + t.q.end;
+export const question = (fields: Field[], t: T) => {
+  const p = fields.map(f => t.q[f]);
+  const body = p.length > 1 ? p.slice(0, -1).join(t.q.join) + t.q.last + p[p.length - 1] : p[0];
+  return t.q.prefix + body + t.q.end;
+};
 
 export const savedMsg = (tx: Tx, t: T) =>
   tx.incomplete ? t.savedPartial

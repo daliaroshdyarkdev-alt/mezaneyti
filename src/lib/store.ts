@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Settings, Tx } from '../types';
+import type { Pocket, Settings, Tx } from '../types';
 import { missingFields } from './finance';
 import { parseLocal } from './parser';
 import { DEFAULT_POCKETS } from './pockets';
@@ -23,8 +23,12 @@ function load(): State {
     const s = JSON.parse(localStorage.getItem(KEY) ?? '');
     if (s?.settings && Array.isArray(s.txs)) {
       // Data saved before pockets existed: old opening balance goes to the first pocket.
-      if (!s.settings.pockets?.length) s.settings.pockets = DEFAULT_POCKETS(s.settings.openingBalance ?? 0);
+      if (!s.settings.pockets?.length) s.settings.pockets = DEFAULT_POCKETS(s.settings.openingBalance ?? 0, s.settings.lang);
       delete s.settings.openingBalance;
+      // Pockets saved before descriptions existed get the default description.
+      const defs = DEFAULT_POCKETS(0, s.settings.lang);
+      s.settings.pockets = s.settings.pockets.map((p: Pocket) =>
+        typeof p.desc === 'string' ? p : { ...p, desc: defs.find(d => d.id === p.id)?.desc ?? '' });
       const first = s.settings.pockets[0].id;
       s.txs = s.txs.map((t: Tx) => (t.pocket ? t : { ...t, pocket: first }));
       return s;
@@ -42,7 +46,7 @@ export function useStore() {
 export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
 
 export function makeTx(text: string, d = parseLocal(text), date = new Date(), pocket = 'household'): Tx {
-  return { ...d, id: uid(), pocket, text, date: date.toISOString(), incomplete: missingFields(d).length > 0 };
+  return { ...d, id: uid(), pocket, text, date: date.toISOString(), incomplete: missingFields({ ...d, pocket }).length > 0 };
 }
 
 const SAMPLES: [number, string, string][] = [

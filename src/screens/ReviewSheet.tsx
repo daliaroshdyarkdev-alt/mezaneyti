@@ -36,8 +36,9 @@ export function ReviewSheet({ tx, t, pockets, onSave, onDelete, onClose }: Props
 
         <form className="mt-4 grid gap-3" onSubmit={e => { e.preventDefault(); onSave({ ...f, person: f.person?.trim() || null }); }}>
           {pockets.length > 1 && (
-            <Field label={t.pocket}>
+            <Field label={t.pocket} warn={miss.includes('pocket')}>
               <select className="inp" value={f.pocket} onChange={e => set({ pocket: e.target.value })}>
+                {f.pocket === '' && <option value="">{t.none}</option>}
                 {pockets.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
               </select>
             </Field>

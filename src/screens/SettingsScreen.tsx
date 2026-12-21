@@ -29,27 +29,33 @@ export function SettingsScreen({ s, t, set, onDeletePocket, onDemo, onClear }: P
           <Label>{t.pocketsTitle}</Label>
           <p className="-mt-1 text-xs text-slate-500">{t.pocketsHint}</p>
         </div>
-        <div className="grid grid-cols-[minmax(0,1fr)_7rem_2.5rem] gap-2 text-xs text-slate-500">
+        <div className="grid grid-cols-[minmax(0,1fr)_7rem_2.5rem] gap-2 px-2 text-xs text-slate-500">
           <span>{t.pocketName}</span><span>{t.pocketOpening}</span>
         </div>
         {s.pockets.map(p => {
           const other = s.pockets.find(x => x.id !== p.id);
           return (
-            <div key={p.id} className="grid grid-cols-[minmax(0,1fr)_7rem_2.5rem] items-center gap-2">
-              <input className="inp" value={p.name} placeholder={pocketLabel(p, t)} aria-label={t.pocketName} dir="auto"
-                onChange={e => upd(p.id, { name: e.target.value })} />
-              <input className="inp" type="number" inputMode="decimal" value={p.opening} aria-label={t.pocketOpening}
-                onChange={e => upd(p.id, { opening: Number(e.target.value) || 0 })} />
-              <button disabled={!other} aria-label={`${t.del} ${pocketLabel(p, t)}`}
-                onClick={() => other && confirm(t.confirmDelPocket(pocketLabel(p, t), pocketLabel(other, t))) && onDeletePocket(p.id)}
-                className="grid size-10 place-items-center rounded-xl text-rose-600 transition hover:bg-rose-50 disabled:opacity-30 dark:text-rose-400 dark:hover:bg-rose-950">
-                ✕
-              </button>
+            <div key={p.id} className="grid gap-2 rounded-xl bg-slate-50 p-2 dark:bg-slate-800/50">
+              <div className="grid grid-cols-[minmax(0,1fr)_7rem_2.5rem] items-center gap-2">
+                <input className="inp" value={p.name} placeholder={pocketLabel(p, t)} aria-label={t.pocketName} dir="auto"
+                  onChange={e => upd(p.id, { name: e.target.value })} />
+                <input className="inp" type="number" inputMode="decimal" value={p.opening} aria-label={t.pocketOpening}
+                  onChange={e => upd(p.id, { opening: Number(e.target.value) || 0 })} />
+                <button disabled={!other} aria-label={`${t.del} ${pocketLabel(p, t)}`}
+                  onClick={() => other && confirm(t.confirmDelPocket(pocketLabel(p, t), pocketLabel(other, t))) && onDeletePocket(p.id)}
+                  className="grid size-10 place-items-center rounded-xl text-rose-600 transition hover:bg-rose-50 disabled:opacity-30 dark:text-rose-400 dark:hover:bg-rose-950">
+                  ✕
+                </button>
+              </div>
+              <label className="grid gap-1 text-xs text-slate-500">{t.pocketDesc}
+                <input className="inp text-sm" value={p.desc} placeholder={t.pocketDescPh} dir="auto"
+                  onChange={e => upd(p.id, { desc: e.target.value })} />
+              </label>
             </div>
           );
         })}
         <button className="btn-ghost text-start text-emerald-700 dark:text-emerald-400"
-          onClick={() => set({ pockets: [...s.pockets, { id: uid(), name: t.newPocket, opening: 0 }] })}>
+          onClick={() => set({ pockets: [...s.pockets, { id: uid(), name: t.newPocket, desc: '', opening: 0 }] })}>
           + {t.addPocket}
         </button>
       </Card>

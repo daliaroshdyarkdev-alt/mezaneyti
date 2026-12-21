@@ -10,11 +10,12 @@ export const isSpending = (t: TxType) => t === 'expense' || t === 'transfer_out'
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const amt = (t: Tx) => t.amount ?? 0;
 
-export function missingFields(d: Draft): Field[] {
+export function missingFields(d: Draft & { pocket?: string }): Field[] {
   const m: Field[] = [];
   if (!d.amount || d.amount <= 0) m.push('amount');
   if (d.type === 'expense' && !d.category) m.push('category');
   if (NEEDS_PERSON.has(d.type) && !d.person?.trim()) m.push('person');
+  if (d.pocket === '') m.push('pocket');
   return m;
 }
 
