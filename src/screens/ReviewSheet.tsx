@@ -2,12 +2,7 @@ import { useState, type ReactNode } from 'react';
 import type { Category, Method, Tx, TxType } from '../types';
 import { CATEGORIES, METHODS, TYPES } from '../types';
 import { missingFields, NEEDS_PERSON } from '../lib/finance';
-import type { T } from '../lib/i18n';
-
-const localDay = (iso: string) => {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
+import { localDay, type T } from '../lib/i18n';
 
 const Field = ({ label, warn, children }: { label: string; warn?: boolean; children: ReactNode }) => (
   <label className="grid gap-1.5 text-sm font-medium">

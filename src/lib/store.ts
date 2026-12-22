@@ -30,7 +30,7 @@ function load(): State {
       s.settings.pockets = s.settings.pockets.map((p: Pocket) =>
         typeof p.desc === 'string' ? p : { ...p, desc: defs.find(d => d.id === p.id)?.desc ?? '' });
       const first = s.settings.pockets[0].id;
-      s.txs = s.txs.map((t: Tx) => (t.pocket ? t : { ...t, pocket: first }));
+      s.txs = s.txs.map((t: Tx) => (typeof t.pocket === 'string' ? t : { ...t, pocket: first })); // '' = undecided, keep it
       return s;
     }
   } catch { /* first run */ }

@@ -3,7 +3,7 @@ import type { Settings, Tx } from '../types';
 import { balance, debts, monthStart, periodTotals } from '../lib/finance';
 import { money, num, type T } from '../lib/i18n';
 import { QuickCapture } from '../components/QuickCapture';
-import { Card, Icon, Stat, TxRow } from '../components/ui';
+import { Card, Icon, PocketChips, Stat, TxRow } from '../components/ui';
 
 export interface PocketOpt { id: string; label: string }
 
@@ -44,16 +44,7 @@ export function Dashboard({ s, t, txs, opening, pockets, sel, onSel, capture, on
           </button>
         </header>
 
-        {multi && (
-          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label={t.pocketsTitle}>
-            {[{ id: 'all', label: t.all }, ...pockets].map(p => (
-              <button key={p.id} role="tab" aria-selected={sel === p.id} onClick={() => onSel(p.id)}
-                className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition ${sel === p.id ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:ring-emerald-500 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800'}`}>
-                {p.label}
-              </button>
-            ))}
-          </div>
-        )}
+        <PocketChips t={t} pockets={pockets} sel={sel} onSel={onSel} />
 
         <QuickCapture t={t} lang={s.lang} pockets={pockets} target={multi && sel !== 'all' ? labelOf(sel) : undefined} {...capture} />
 

@@ -11,6 +11,7 @@ React 18 + TypeScript + Vite 6 + Tailwind v4. Data in localStorage, no backend.
 - `src/lib/finance.ts`: all balance/total math. Deterministic, never AI.
 - `src/lib/parser.ts`: local rule-based extraction (keyword tables) and clarification-answer merge.
 - `src/lib/pockets.ts`: pockets (budgets) and `choosePocket` (name in sentence > selected chip > description match > '' = ask).
+- `src/lib/report.ts`: report rows, CSV, copy for Google Sheets, print-to-PDF. Period math (`report`, `periodRange`) is in `finance.ts`; weeks run Saturday to Friday.
 - `src/services/assistant.ts`: `AssistantService` interface; swap in a real AI via `VITE_ASSISTANT_URL`.
 - `src/lib/i18n.ts`: all UI strings (en/ar), Egyptian, friendly, non-judgmental tone.
 - `src/screens/*`, `src/components/*`: UI.

@@ -53,9 +53,26 @@ export function debts(txs: Tx[]) {
 
 export const monthStart = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), 1);
 
-export function weekly(txs: Tx[], now = new Date()) {
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
-  const days = Array.from({ length: 7 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
-  const perDay = days.map(d => periodTotals(txs, d, new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 0, -1)).spending);
-  return { start, days, perDay, ...periodTotals(txs, start) };
+export type Period = 'week' | 'month';
+
+/** Local start and end of a calendar week (Saturday to Friday, as in Egypt) or month. offset 0 = current, -1 = previous. */
+export function periodRange(kind: Period, offset: number, now = new Date()) {
+  const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+  if (kind === 'month') return { from: new Date(y, m + offset, 1), to: new Date(y, m + offset + 1, 1, 0, 0, 0, -1) };
+  const sat = d - ((now.getDay() + 1) % 7) + offset * 7;
+  return { from: new Date(y, m, sat), to: new Date(y, m, sat + 7, 0, 0, 0, -1) };
 }
+
+export function report(txs: Tx[], kind: Period, offset: number, now = new Date()) {
+  const { from, to } = periodRange(kind, offset, now);
+  const list = txs
+    .filter(t => { const d = new Date(t.date); return d >= from && d <= to; })
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const days: { date: Date; spending: number }[] = [];
+  for (let d = from; d <= to; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+    const end = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 0, -1);
+    days.push({ date: d, spending: periodTotals(list, d, end).spending });
+  }
+  return { from, to, list, days, noAmount: list.filter(t => t.amount == null).length, ...periodTotals(list, from, to) };
+}
+export type Report = ReturnType<typeof report>;

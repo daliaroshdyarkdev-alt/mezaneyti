@@ -20,9 +20,10 @@ Open http://localhost:5173. `npm run build` type-checks and builds to `dist/`. R
 - Quick capture with text and a microphone (browser speech recognition, `ar-EG` / `en-US`). It understands Egyptian Arabic, Franco-Arabic, English and mixed input, including Arabic digits.
 - Extraction of amount, type (expense, income, sent to someone, between my accounts, borrowed, lent, repaid, got repaid), category, payment method (cash, InstaPay, mobile wallet, card, bank) and person.
 - Every entry is saved immediately. If details are missing, the app asks one short combined question, with "Answer later" (the entry is marked incomplete) and "Edit".
-- Pockets (separate budgets): Household and Personal by default; add, rename or delete pockets and set each starting balance in Settings. Chips on Home switch between All and one pocket, and balances, totals, the list and the weekly summary follow. Each pocket has a short description ("خضار، فواتير، إيجار"). A new entry's pocket is chosen in this order: named in the sentence ("120 خضار للبيت") → the selected chip → the one pocket whose description matches the sentence or its category. If it's still unclear, the clarification question also asks "which pocket?" with one-tap pocket buttons.
+- Pockets (separate budgets): Household and Personal by default; add, rename or delete pockets and set each starting balance in Settings. Chips on Home switch between All and one pocket, and balances, totals, the list and the reports follow. Each pocket has a short description ("خضار، فواتير، إيجار"). A new entry's pocket is chosen in this order: named in the sentence ("120 خضار للبيت") → the selected chip → the one pocket whose description matches the sentence or its category. If it's still unclear, the clarification question also asks "which pocket?" with one-tap pocket buttons.
 - Review and edit screen (including moving an entry to another pocket), delete, and undo for every change.
-- Weekly summary: income, spending, net, spending by day and by category.
+- Reports, weekly (Saturday to Friday) or monthly, with previous/next navigation and a pocket filter: income, spending, net, spending by day and by category, and the transactions.
+- Report downloads: PDF (through the browser's "Save as PDF" print window), Google Sheets (copies the report as cells to paste into a new sheet) and a CSV file that Google Sheets can import.
 - Settings: language (RTL for Arabic, LTR for English), light/dark mode, profile, reload sample data, delete everything.
 - Balances and totals are plain deterministic JavaScript (`src/lib/finance.ts`). Transfers between your own accounts never count as spending or income. Loans move the balance but are not income or spending. Entries without an amount are left out of totals.
 - Data is stored in `localStorage`.
@@ -31,6 +32,7 @@ Open http://localhost:5173. `npm run build` type-checks and builds to `dist/`. R
 
 - The "AI" is a local rule-based parser (`src/lib/parser.ts`). The service in `src/services/assistant.ts` is the plug-in point for a real model: set `VITE_ASSISTANT_URL` to your own backend endpoint (`POST {text, lang}` → `{type, amount, category, method, person}`). Its output is validated, and the app falls back to the local parser if the call fails. API keys stay on that backend and never reach the app.
 - Voice input uses the browser's built-in speech recognition (works in Chrome and Edge, not in Firefox).
+- Google Sheets export is copy-and-paste or CSV: there is no Google sign-in, so the app cannot create the sheet by itself.
 - No accounts, sync, bank or SMS integration. The sample transactions are made up.
 
 ## Recommended next three steps

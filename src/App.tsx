@@ -10,10 +10,10 @@ import { Icon } from './components/ui';
 import { Onboarding } from './screens/Onboarding';
 import { Dashboard } from './screens/Dashboard';
 import { ReviewSheet } from './screens/ReviewSheet';
-import { Summary } from './screens/Summary';
+import { Reports } from './screens/Reports';
 import { SettingsScreen } from './screens/SettingsScreen';
 
-type Tab = 'home' | 'summary' | 'settings';
+type Tab = 'home' | 'reports' | 'settings';
 
 export default function App() {
   const [state, setState] = useStore();
@@ -121,7 +121,7 @@ export default function App() {
     );
   }
 
-  const nav: [Tab, 'home' | 'chart' | 'gear'][] = [['home', 'home'], ['summary', 'chart'], ['settings', 'gear']];
+  const nav: [Tab, 'home' | 'chart' | 'gear'][] = [['home', 'home'], ['reports', 'chart'], ['settings', 'gear']];
 
   return (
     <>
@@ -131,8 +131,8 @@ export default function App() {
             onOpen={setEditing} onSettings={() => setTab('settings')}
             capture={{ onCapture: capture, onAnswer: answer, onPickPocket: pickPocket, onLater: () => setToast({ msg: t.savedLater }), onEdit: tx => setEditing(latest.current.txs.find(x => x.id === tx.id) ?? tx) }} />
         )}
-        {tab === 'summary' && (
-          <Summary t={t} lang={s.lang} txs={viewTxs} scope={pockets.length > 1 && sel !== 'all' ? pockets.find(p => p.id === sel)?.label : undefined} />
+        {tab === 'reports' && (
+          <Reports t={t} lang={s.lang} name={s.name} txs={viewTxs} pockets={pockets} sel={sel} onSel={setPocket} onOpen={setEditing} />
         )}
         {tab === 'settings' && (
           <SettingsScreen s={s} t={t} set={setSettings} onDeletePocket={deletePocket} onDemo={loadDemo} onClear={() => commit([], t.deleted)} />

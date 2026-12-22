@@ -13,6 +13,8 @@ const PATHS = {
   gear: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',
   mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
   send: 'M5 12h14M13 6l6 6-6 6',
+  prev: 'M15 6l-6 6 6 6',
+  next: 'M9 6l6 6-6 6',
 };
 export const Icon = ({ name, className = 'size-5' }: { name: keyof typeof PATHS; className?: string }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
@@ -60,6 +62,21 @@ export function Seg<V extends string>({ value, options, onChange }: { value: V; 
         <button key={v} onClick={() => onChange(v)} aria-pressed={value === v}
           className={`rounded-lg px-3 py-2 text-sm font-medium transition ${value === v ? 'bg-white shadow-sm dark:bg-slate-700' : 'text-slate-500 dark:text-slate-400'}`}>
           {l}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** All / one pocket switcher, shared by Home and Reports. */
+export function PocketChips({ t, pockets, sel, onSel }: { t: T; pockets: { id: string; label: string }[]; sel: string; onSel: (id: string) => void }) {
+  if (pockets.length < 2) return null;
+  return (
+    <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label={t.pocketsTitle}>
+      {[{ id: 'all', label: t.all }, ...pockets].map(p => (
+        <button key={p.id} role="tab" aria-selected={sel === p.id} onClick={() => onSel(p.id)}
+          className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition ${sel === p.id ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:ring-emerald-500 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800'}`}>
+          {p.label}
         </button>
       ))}
     </div>
