@@ -6,6 +6,7 @@ React 18 + TypeScript + Vite 6 + Tailwind v4. Data in localStorage, no backend.
 ## Commands
 - Run: `npm run dev` (http://localhost:5173)
 - Build / type-check: `npm run build`
+- Android APK: `npm run apk` → `android/out/mezaneyti.apk`; `node android/build.mjs --test` makes a debuggable one after `npm run build`. Commit first: the version code is the number of commits.
 
 ## Layout
 - `src/lib/finance.ts`: all balance/total math. Deterministic, never AI.
@@ -15,6 +16,8 @@ React 18 + TypeScript + Vite 6 + Tailwind v4. Data in localStorage, no backend.
 - `src/lib/report.ts`: report rows, CSV, copy for Google Sheets, print-to-PDF. Period math (`report`, `periodRange`) is in `finance.ts`; weeks run Saturday to Friday.
 - `src/lib/reminders.ts`: when the weekly summary and daily review cards are due; `ReminderCard.tsx` draws them.
 - `src/lib/ocr.ts`: on-device photo reading (Tesseract, loaded on first use; language data in `public/tess`, no CDN). `src/lib/receipt.ts`: finds total/date/shop/category in that text, with cross-checks. `src/lib/photos.ts`: photos in IndexedDB by transaction id.
+- `android/`: plain Java around a WebView, no Gradle or libraries. `src/lib/native.ts` is the bridge (`native` is undefined in browsers); `MainActivity.java` is its other side. `src/lib/snapshot.ts` computes all texts and sums for the widget and notifications; Java only displays them. `android/signing/` is the release key: never commit, delete or recreate it. Never change `HOST` or the package name, or users lose their data.
+- `src/lib/backup.ts`: backup file and its validation; restoring only adds.
 - `src/services/assistant.ts`: `AssistantService` interface; swap in a real AI via `VITE_ASSISTANT_URL`.
 - `src/lib/i18n.ts`: all UI strings (en/ar), Egyptian, friendly, non-judgmental tone.
 - `src/components/QuickCapture.tsx`: entry bar, docked above the tab bar on phones and a normal card from `md` up. `PocketCards.tsx`: pocket cards; the bar means "spent this month out of the pocket's `limit`" and shows only when a limit is set.

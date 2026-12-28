@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ميزانيتي</string>
+    <string name="locked">ميزانيتي مقفول</string>
+    <string name="unlock">افتح</string>
+    <string name="add">سجّل مصروف</string>
+    <string name="today">صرفت النهارده</string>
+    <string name="left">الباقي الشهر ده</string>
+    <string name="voice">اتكلم</string>
+    <string name="receipt">إيصال</string>
+    <string name="type">اكتب</string>
+    <string name="widget_small">ميزانيتي: سجّل مصروف</string>
+    <string name="widget_medium">ميزانيتي: النهارده والشهر</string>
+</resources>

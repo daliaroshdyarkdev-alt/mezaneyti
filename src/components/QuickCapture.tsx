@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Lang, Tx } from '../types';
 import { missingFields } from '../lib/finance';
 import { EXAMPLES, num, question, type T } from '../lib/i18n';
+import { native } from '../lib/native';
 import { splitEntries, type Split } from '../lib/split';
 import { Icon } from './ui';
 
@@ -21,12 +22,13 @@ interface Props {
   onLater: () => void;
   onEdit: (tx: Tx) => void;
   /** What a home-screen shortcut or widget asked for, once: start listening or typing. */
+  startTick: number; // changes when there is something new to take
   takeStart: () => string | null;
   onReceipt: (file: File) => void;
   scan: number | null; // % read of the receipt being scanned, null when idle
 }
 
-export function QuickCapture({ t, target, examples, pockets, onPickPocket, onCapture, find, onAnswer, onLater, onEdit, takeStart, onReceipt, scan }: Props) {
+export function QuickCapture({ t, target, examples, pockets, onPickPocket, onCapture, find, onAnswer, onLater, onEdit, startTick, takeStart, onReceipt, scan }: Props) {
   const [text, setText] = useState('');
   const [ans, setAns] = useState('');
   // Entries still missing something, asked about one at a time.
@@ -105,8 +107,9 @@ export function QuickCapture({ t, target, examples, pockets, onPickPocket, onCap
   useEffect(() => {
     const start = takeStart();
     if (start === 'voice') mic();
-    if (start === 'type') input.current?.focus();
-  }, []);
+    if (start === 'type') { input.current?.focus(); native?.keyboard(); }
+    if (start === 'receipt') native?.pickPhoto();
+  }, [startTick]);
 
   const typed = !!text.trim();
 

@@ -6,6 +6,9 @@ import { parseReceipt } from './lib/receipt';
 import { balance, inPocket, missingFields, monthStart, periodTotals } from './lib/finance';
 import { mergeAnswer } from './lib/parser';
 import { dict, money, savedMsg, show } from './lib/i18n';
+import { hooks, native } from './lib/native';
+import { readBackup, saveBackup } from './lib/backup';
+import { snapshot } from './lib/snapshot';
 import { shareContext } from './lib/split';
 import { DEFAULT_POCKETS, choosePocket, detectPocket, detectTransfer, guessByDesc, pocketLabel } from './lib/pockets';
 import { assistant } from './services/assistant';
@@ -18,10 +21,10 @@ import { ReviewSheet } from './screens/ReviewSheet';
 import { Reports } from './screens/Reports';
 import { SettingsScreen } from './screens/SettingsScreen';
 
-/** `?do=voice` or `?do=type`: opened from an app shortcut now, or from a home-screen widget later. */
+/** What to do on opening: `?do=voice` or `?do=type` from a browser app shortcut, or the Android widget and shortcuts. */
 let start = new URLSearchParams(location.search).get('do');
 if (start) history.replaceState(null, '', location.pathname);
-const takeStart = () => { const s = start; start = null; return s; };
+const takeStart = () => { const s = start || native?.takeStart() || null; start = null; return s; };
 
 const LAST_WEEK = 'last-week'; // opens Reports on the week that just ended
 
@@ -69,6 +72,30 @@ export default function App() {
     const id = setTimeout(() => setToast(null), 5000);
     return () => clearTimeout(id);
   }, [toast]);
+
+  // Android app: keep the widget and notifications up to date, and follow the phone's back button and shortcuts.
+  const [startTick, setStartTick] = useState(0);
+  useEffect(() => {
+    if (!native || !s.onboarded) return;
+    const send = () => native!.sync(JSON.stringify(snapshot(latest.current)));
+    send();
+    if (txs.length && !(s.weeklyOff && s.dailyOff) && native.notifications() === 'ask') native.askNotifications();
+    document.addEventListener('visibilitychange', send); // a new day may have started
+    return () => document.removeEventListener('visibilitychange', send);
+  }, [state]);
+  useEffect(() => {
+    hooks.start = () => { setEditing(null); setDraft(null); setMoving(false); go('home'); setStartTick(n => n + 1); };
+    hooks.photo = url => { fetch(url).then(r => r.blob()).then(b => receipt(new File([b], 'photo.jpg', { type: 'image/jpeg' })), () => setToast({ msg: t.receiptBadFile })); };
+    hooks.back = () => {
+      if (editing) setEditing(null);
+      else if (draft) setDraft(null);
+      else if (moving) setMoving(false);
+      else if (tab !== 'home') go('home');
+      else if (sel !== 'all') setPocket('all');
+      else return false;
+      return true;
+    };
+  });
 
   // Pocket scope: 'all' or one pocket id. Everything shown (balance, totals, list, summary) follows it.
   const pockets = s.pockets.map(p => ({ id: p.id, label: pocketLabel(p, t) }));
@@ -146,6 +173,21 @@ export default function App() {
     }
   };
 
+  /** Adds what the file has and this device doesn't. Nothing already here is changed or removed. */
+  const restore = async (file: File) => {
+    let b;
+    try { b = await readBackup(file); } catch { return setToast({ msg: t.backupBad }); }
+    const cur = latest.current, have = new Set(cur.txs.map(x => x.id));
+    const added = b.txs.filter(x => !have.has(x.id));
+    const settings = cur.txs.length === 0
+      ? { ...cur.settings, ...b.settings, onboarded: true }
+      : { ...cur.settings, pockets: [...cur.settings.pockets, ...b.settings.pockets.filter(p => !cur.settings.pockets.some(q => q.id === p.id))] };
+    latest.current = { settings, txs: [...added, ...cur.txs] };
+    setState(latest.current);
+    for (const x of added) if (b.photos[x.id]) await putPhoto(x.id, b.photos[x.id]).catch(() => {});
+    setToast({ msg: dict[settings.lang].backupDone(added.length) });
+  };
+
   const moveMoney = (from: string, to: string, amount: number) => {
     const text = `${t.transfer(labelOf(from), labelOf(to))}: ${money(amount, dict[s.lang])}`; // saved, so never hidden
     const tx: Tx = { ...makeTx(text, { type: 'internal', amount, category: null, method: null, person: null }, new Date(), from), toPocket: to };
@@ -216,7 +258,7 @@ export default function App() {
 
   if (!s.onboarded) {
     return (
-      <Onboarding initialLang={s.lang} onDone={r => setState({
+      <Onboarding onRestore={restore} error={toast?.msg} initialLang={s.lang} onDone={r => setState({
         settings: { ...s, lang: r.lang, name: r.name, pockets: DEFAULT_POCKETS(r.openingBalance, r.lang), onboarded: true },
         txs: r.sample ? sampleTxs() : [],
       })} />
@@ -232,7 +274,7 @@ export default function App() {
           <Dashboard s={s} t={t} txs={viewTxs} allTxs={txs} set={setSettings}
             onReview={list => open(list[0], list.slice(1).map(x => x.id))} onLastWeek={() => { setPocket('all'); go('reports', LAST_WEEK); }} opening={opening} pockets={cards} sel={sel} onSel={setPocket}
             onOpen={open} onSettings={() => go('settings')} onDelete={remove} onHide={hide => setSettings({ hide })} onPockets={() => go('settings', 'pockets')} onHistory={(n = false) => { setNeeds(n); go('history'); }} onMove={() => setMoving(true)}
-            capture={{ takeStart, find: id => txs.find(x => x.id === id), onReceipt: receipt, scan, onCapture: capture, onAnswer: answer, onPickPocket: pickPocket, onLater: () => setToast({ msg: t.savedLater }), onEdit: tx => open(latest.current.txs.find(x => x.id === tx.id) ?? tx) }} />
+            capture={{ startTick, takeStart, find: id => txs.find(x => x.id === id), onReceipt: receipt, scan, onCapture: capture, onAnswer: answer, onPickPocket: pickPocket, onLater: () => setToast({ msg: t.savedLater }), onEdit: tx => open(latest.current.txs.find(x => x.id === tx.id) ?? tx) }} />
         )}
         {tab === 'history' && (
           <History t={t} lang={s.lang} txs={viewTxs} pockets={pockets} sel={sel} startNeeds={needs} onSel={setPocket} onOpen={open} onDelete={remove} onHide={hide => setSettings({ hide })} onBack={() => go('home')} />
@@ -241,7 +283,7 @@ export default function App() {
           <Reports startWeek={anchor === LAST_WEEK ? -1 : 0} t={t} lang={s.lang} name={s.name} txs={viewTxs} pockets={pockets} balances={balances} sel={sel} onSel={setPocket} onOpen={open} onHide={hide => setSettings({ hide })} />
         )}
         {tab === 'settings' && (
-          <SettingsScreen s={s} t={t} set={setSettings} onDeletePocket={deletePocket} onDemo={loadDemo} onClear={() => commit([], t.deleted)} />
+          <SettingsScreen onBackup={() => void saveBackup(latest.current)} onRestore={restore} s={s} t={t} set={setSettings} onDeletePocket={deletePocket} onDemo={loadDemo} onClear={() => commit([], t.deleted)} />
         )}
       </main>
 

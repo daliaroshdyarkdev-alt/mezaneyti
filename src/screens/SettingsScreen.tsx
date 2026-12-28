@@ -1,16 +1,24 @@
+import { useEffect, useState } from 'react';
 import type { Pocket, Settings } from '../types';
 import type { T } from '../lib/i18n';
 import { pocketLabel } from '../lib/pockets';
+import { hooks, native } from '../lib/native';
 import { uid } from '../lib/store';
-import { Card, Label, Seg } from '../components/ui';
+import { Card, FilePick, Label, Seg, Switch } from '../components/ui';
 
 interface Props {
   s: Settings; t: T; set: (p: Partial<Settings>) => void;
+  onBackup: () => void; onRestore: (file: File) => void;
   onDeletePocket: (id: string) => void; onDemo: () => void; onClear: () => void;
 }
 
-export function SettingsScreen({ s, t, set, onDeletePocket, onDemo, onClear }: Props) {
+export function SettingsScreen({ s, t, set, onBackup, onRestore, onDeletePocket, onDemo, onClear }: Props) {
   const upd = (id: string, p: Partial<Pocket>) => set({ pockets: s.pockets.map(x => (x.id === id ? { ...x, ...p } : x)) });
+
+  // The lock and the notification permission live in Android, not in our settings.
+  const [, refresh] = useState(0);
+  useEffect(() => { hooks.changed = () => refresh(n => n + 1); return () => { hooks.changed = () => {}; }; }, []);
+  const lock = native?.lock();
 
   return (
     <div className="grid max-w-md grid-cols-1 gap-4">
@@ -74,15 +82,26 @@ export function SettingsScreen({ s, t, set, onDeletePocket, onDemo, onClear }: P
       <Card className="grid gap-3">
         <div>
           <Label>{t.reminders}</Label>
-          <p className="-mt-1 text-xs mut">{t.remindersHint}</p>
+          <p className="-mt-1 text-xs mut">{native ? t.notifHint : t.remindersHint}</p>
         </div>
         {([['weeklyOff', t.remindWeekly, t.remindWeeklyHint], ['dailyOff', t.remindDaily, t.remindDailyHint]] as const).map(([k, label, hint]) => (
-          <label key={k} className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
-            <span><span className="block font-medium">{label}</span><span className="mut block text-xs">{hint}</span></span>
-            <input type="checkbox" name={k} checked={!s[k]} onChange={e => set({ [k]: !e.target.checked })} className="size-6 shrink-0 accent-emerald-700" />
-          </label>
+          <Switch key={k} name={k} label={label} hint={hint} on={!s[k]} onChange={on => set({ [k]: !on })} />
         ))}
+        {native && native.notifications() !== 'on' && (
+          <div className="grid gap-2 rounded-xl bg-amber-100 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+            <p>{t.notifOff}</p>
+            <button className="btn-primary" onClick={() => native!.askNotifications()}>{t.notifAllow}</button>
+          </div>
+        )}
       </Card>
+
+      {native && (
+        <Card className="grid gap-3">
+          <Label>{t.phone}</Label>
+          <Switch name="lock" label={t.lock} hint={lock === 'none' ? t.lockNone : t.lockHint} on={lock === 'on'} disabled={lock === 'none'} onChange={on => native!.setLock(on)} />
+          <Switch name="widgetAmounts" label={t.widgetAmounts} hint={t.widgetAmountsHint} on={!!s.widgetAmounts} onChange={on => set({ widgetAmounts: on })} />
+        </Card>
+      )}
 
       <Card className="grid gap-3">
         <Label>{t.profile}</Label>
@@ -90,6 +109,9 @@ export function SettingsScreen({ s, t, set, onDeletePocket, onDemo, onClear }: P
       </Card>
       <Card className="grid gap-2">
         <Label>{t.data}</Label>
+        <p className="mut -mt-1 text-xs">{t.backupHint}</p>
+        <button className="btn-ghost text-start text-emerald-700 dark:text-emerald-400" onClick={onBackup}>{t.backupSave}</button>
+        <FilePick className="btn-ghost text-start text-emerald-700 dark:text-emerald-400" label={t.backupRestore} onFile={onRestore} />
         <button className="btn-ghost text-start" onClick={() => confirm(t.confirmDemo) && onDemo()}>{t.resetDemo}</button>
         <button className="btn-ghost text-start text-rose-700 dark:text-rose-400" onClick={() => confirm(t.confirmClear) && onClear()}>{t.clearAll}</button>
       </Card>

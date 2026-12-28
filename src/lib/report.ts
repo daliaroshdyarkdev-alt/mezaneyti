@@ -2,6 +2,7 @@
 import type { Category, Tx } from '../types';
 import type { Period, Report } from './finance';
 import { localDay, type T } from './i18n';
+import { native } from './native';
 
 type Cell = string | number;
 
@@ -58,18 +59,23 @@ export const toCsv = (rows: Cell[][]) =>
 
 const toTsv = (rows: Cell[][]) => rows.map(row => row.map(c => safe(c).replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\n');
 
-export function downloadCsv(rows: Cell[][], name: string) {
-  // The BOM makes spreadsheet apps read the Arabic text as UTF-8.
-  const url = URL.createObjectURL(new Blob(['\ufeff' + toCsv(rows)], { type: 'text/csv;charset=utf-8' }));
+/** Downloads a text file; in the Android app, opens the share window instead (Drive, WhatsApp, Files…). */
+export function saveFile(name: string, mime: string, text: string) {
+  if (native) return native.share(name, mime, text);
+  const url = URL.createObjectURL(new Blob([text], { type: `${mime};charset=utf-8` }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${name}.csv`;
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
+// The BOM makes spreadsheet apps read the Arabic text as UTF-8.
+export const downloadCsv = (rows: Cell[][], name: string) => saveFile(`${name}.csv`, 'text/csv', '\ufeff' + toCsv(rows));
+
 /** Copies the rows as spreadsheet cells, ready to paste into Google Sheets. */
 export async function copyForSheets(rows: Cell[][]): Promise<boolean> {
+  if (native) { native.copy(toTsv(rows)); return true; }
   try {
     await navigator.clipboard.writeText(toTsv(rows));
     return true;
@@ -80,6 +86,7 @@ export async function copyForSheets(rows: Cell[][]): Promise<boolean> {
 
 /** Opens the print window (Save as PDF). The browser shapes Arabic correctly, which small PDF libraries don't. */
 export function printPdf(name: string) {
+  if (native) return native.print(name);
   const old = document.title;
   document.title = name; // becomes the suggested file name
   window.addEventListener('afterprint', () => { document.title = old; }, { once: true });

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="voice" android:enabled="true" android:icon="@drawable/ic_mic" android:shortcutShortLabel="@string/voice">
+        <intent android:action="do.voice" android:targetPackage="app.mezaneyti" android:targetClass="app.mezaneyti.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="receipt" android:enabled="true" android:icon="@drawable/ic_camera" android:shortcutShortLabel="@string/receipt">
+        <intent android:action="do.receipt" android:targetPackage="app.mezaneyti" android:targetClass="app.mezaneyti.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="type" android:enabled="true" android:icon="@drawable/ic_pen" android:shortcutShortLabel="@string/type">
+        <intent android:action="do.type" android:targetPackage="app.mezaneyti" android:targetClass="app.mezaneyti.MainActivity" />
+    </shortcut>
+</shortcuts>

@@ -1,3 +1,7 @@
 .claude/settings.local.json
 node_modules
 dist
+
+# Android: build output, and the signing key (keep a copy somewhere safe, never in git)
+android/out
+android/signing

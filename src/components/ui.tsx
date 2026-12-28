@@ -102,3 +102,18 @@ export function PocketChips({ t, pockets, sel, onSel }: { t: T; pockets: { id: s
 }
 
 export const Label = ({ children }: { children: ReactNode }) => <p className="mb-2 text-sm font-medium mut">{children}</p>;
+
+export const Switch = ({ name, label, hint, on, disabled, onChange }: { name: string; label: string; hint: string; on: boolean; disabled?: boolean; onChange: (on: boolean) => void }) => (
+  <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
+    <span><span className="block font-medium">{label}</span><span className="mut block text-xs">{hint}</span></span>
+    <input type="checkbox" name={name} checked={on} disabled={disabled} onChange={e => onChange(e.target.checked)} className="size-6 shrink-0 accent-emerald-700" />
+  </label>
+);
+
+/** A button that asks for a backup file. */
+export const FilePick = ({ label, className, onFile }: { label: string; className: string; onFile: (file: File) => void }) => (
+  <label className={`${className} relative cursor-pointer focus-within:ring-2 focus-within:ring-emerald-600`}>
+    {label}
+    <input type="file" accept=".json,application/json" className="sr-only" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onFile(f); }} />
+  </label>
+);

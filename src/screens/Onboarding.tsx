@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { Lang } from '../types';
 import { dict } from '../lib/i18n';
+import { FilePick } from '../components/ui';
 
 export interface OnboardResult { lang: Lang; name: string; openingBalance: number; sample: boolean }
 
-export function Onboarding({ initialLang, onDone }: { initialLang: Lang; onDone: (r: OnboardResult) => void }) {
+interface Props { initialLang: Lang; onDone: (r: OnboardResult) => void; onRestore: (file: File) => void; error?: string }
+
+export function Onboarding({ initialLang, onDone, onRestore, error }: Props) {
   const [step, setStep] = useState(0);
   const [lang, setLang] = useState(initialLang);
   const [name, setName] = useState('');
@@ -41,6 +44,8 @@ export function Onboarding({ initialLang, onDone }: { initialLang: Lang; onDone:
               {l === 'ar' ? 'العربية' : 'English'}
             </button>
           ))}
+          <FilePick className="link rounded-xl py-3 text-center text-sm" label={`${dict.ar.backupHave} · ${dict.en.backupHave}`} onFile={onRestore} />
+          {error && <p role="alert" className="text-center text-sm text-rose-700 dark:text-rose-300">{error}</p>}
         </div>
       ) : (
         <form className="grid gap-4 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800"

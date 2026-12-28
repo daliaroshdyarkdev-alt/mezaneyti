@@ -45,6 +45,7 @@ export interface Settings {
   name: string;
   hide?: boolean; // amounts hidden on screen
   // Reminder cards on Home are on unless switched off. "Seen" keeps the last one dismissed.
+  widgetAmounts?: boolean; // Android widget shows amounts (off: anyone holding the phone can see it)
   weeklyOff?: boolean;
   dailyOff?: boolean;
   weekSeen?: string; // first day (YYYY-MM-DD) of the summarised week
