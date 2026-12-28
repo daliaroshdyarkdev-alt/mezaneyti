@@ -16,9 +16,11 @@ interface Props {
   onAnswer: (tx: Tx, answer: string) => Promise<Tx>;
   onLater: () => void;
   onEdit: (tx: Tx) => void;
+  onReceipt: (file: File) => void;
+  scan: number | null; // % read of the receipt being scanned, null when idle
 }
 
-export function QuickCapture({ t, target, pockets, onPickPocket, onCapture, onAnswer, onLater, onEdit }: Props) {
+export function QuickCapture({ t, target, pockets, onPickPocket, onCapture, onAnswer, onLater, onEdit, onReceipt, scan }: Props) {
   const [text, setText] = useState('');
   const [ans, setAns] = useState('');
   const [pending, setPending] = useState<Tx | null>(null);
@@ -99,6 +101,13 @@ export function QuickCapture({ t, target, pockets, onPickPocket, onCapture, onAn
           <Icon name="send" className="size-5 rtl:-scale-x-100" />
         </button>
       </form>
+      <label className={`mt-2 flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-white/15 px-4 text-sm font-medium transition focus-within:ring-2 focus-within:ring-white ${scan == null ? 'cursor-pointer hover:bg-white/25' : 'animate-pulse'}`}>
+        <Icon name="camera" />
+        <span aria-live="polite">{scan == null ? t.receiptAdd : t.receiptReading(scan)}</span>
+        <input type="file" accept="image/*" className="sr-only" disabled={scan != null}
+          onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onReceipt(f); }} />
+      </label>
+      {scan != null && <p className="mt-1.5 text-center text-xs text-emerald-100">{t.receiptFirst}</p>}
       {hint && <p className="mt-2 text-sm text-emerald-50">{hint}</p>}
 
       {pending ? (

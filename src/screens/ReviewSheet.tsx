@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { Category, Method, Tx, TxType } from '../types';
 import { CATEGORIES, METHODS, TYPES } from '../types';
 import { missingFields, NEEDS_PERSON } from '../lib/finance';
 import { localDay, type T } from '../lib/i18n';
+import { getPhoto } from '../lib/photos';
 
 export const Field = ({ label, warn, children }: { label: string; warn?: boolean; children: ReactNode }) => (
   <label className="grid gap-1.5 text-sm font-medium">
@@ -13,21 +14,43 @@ export const Field = ({ label, warn, children }: { label: string; warn?: boolean
 
 interface Props {
   tx: Tx; t: T; pockets: { id: string; label: string }[];
+  /** Set when this is a new entry read from a receipt, not saved yet. */
+  scanned?: { photo: Blob; sure: boolean };
   onSave: (tx: Tx) => void; onDelete: (id: string) => void; onClose: () => void;
 }
 
-export function ReviewSheet({ tx, t, pockets, onSave, onDelete, onClose }: Props) {
+function Photo({ id, blob, t }: { id: string; blob?: Blob; t: T }) {
+  const [url, setUrl] = useState('');
+  const [big, setBig] = useState(false);
+  useEffect(() => {
+    let made = '', off = false;
+    (blob ? Promise.resolve(blob) : getPhoto(id)).then(b => { if (b && !off) setUrl(made = URL.createObjectURL(b)); }, () => {});
+    return () => { off = true; if (made) URL.revokeObjectURL(made); };
+  }, [id, blob]);
+  if (!url) return null;
+  return (
+    <button type="button" onClick={() => setBig(!big)} aria-label={t.receiptZoom} title={t.receiptZoom} className="mt-3 block w-full overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800">
+      <img src={url} alt={t.receipt} className={big ? 'w-full' : 'mx-auto max-h-56'} />
+    </button>
+  );
+}
+
+export function ReviewSheet({ tx, t, pockets, scanned, onSave, onDelete, onClose }: Props) {
   const [f, setF] = useState(tx);
   const set = (p: Partial<Tx>) => setF(x => ({ ...x, ...p }));
   const miss = missingFields(f);
+  const checkTotal = !!scanned && !scanned.sure && f.amount === tx.amount; // until the user changes it
   const showCat = f.type === 'expense' || f.type === 'income' || f.type === 'transfer_out';
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-slate-950/50 sm:items-center" onClick={onClose}>
-      <div role="dialog" aria-label={t.review} onClick={e => e.stopPropagation()}
+      <div role="dialog" aria-label={scanned ? t.receiptTitle : t.review} onClick={e => e.stopPropagation()}
         className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 dark:bg-slate-900 sm:rounded-3xl">
-        <h2 className="text-lg font-bold">{t.review}</h2>
-        <p className="mt-1 text-sm text-slate-500">{t.youWrote}: <span dir="auto">“{tx.text}”</span></p>
+        <h2 className="text-lg font-bold">{scanned ? t.receiptTitle : t.review}</h2>
+        {scanned
+          ? <p className={`mt-1 text-sm ${scanned.sure ? 'text-slate-500' : 'font-medium text-amber-700 dark:text-amber-400'}`}>{scanned.sure ? t.receiptSure : tx.amount ? t.receiptUnsure : t.receiptNoTotal}</p>
+          : <p className="mt-1 text-sm text-slate-500">{tx.receipt ? '' : `${t.youWrote}: `}<span dir="auto">“{tx.text}”</span></p>}
+        {tx.receipt && <Photo id={tx.id} blob={scanned?.photo} t={t} />}
 
         <form className="mt-4 grid gap-3" onSubmit={e => { e.preventDefault(); onSave({ ...f, person: f.person?.trim() || null }); }}>
           {pockets.length > 1 && (
@@ -51,7 +74,7 @@ export function ReviewSheet({ tx, t, pockets, onSave, onDelete, onClose }: Props
               {TYPES.map(x => <option key={x} value={x}>{t.types[x]}</option>)}
             </select>
           </Field>
-          <Field label={t.amount} warn={miss.includes('amount')}>
+          <Field label={t.amount} warn={miss.includes('amount') || checkTotal}>
             <input className="inp" type="number" inputMode="decimal" min="0" step="0.01" value={f.amount ?? ''}
               onChange={e => set({ amount: e.target.value === '' ? null : Number(e.target.value) })} />
           </Field>
@@ -86,7 +109,7 @@ export function ReviewSheet({ tx, t, pockets, onSave, onDelete, onClose }: Props
           <div className="mt-2 flex gap-2">
             <button className="btn-primary flex-1">{t.save}</button>
             <button type="button" onClick={onClose} className="btn-ghost">{t.cancel}</button>
-            <button type="button" onClick={() => onDelete(tx.id)} className="btn-ghost text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950">{t.del}</button>
+            {!scanned && <button type="button" onClick={() => onDelete(tx.id)} className="btn-ghost text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950">{t.del}</button>}
           </div>
         </form>
       </div>

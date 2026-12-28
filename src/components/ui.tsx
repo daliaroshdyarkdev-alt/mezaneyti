@@ -13,6 +13,7 @@ const PATHS = {
   gear: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',
   mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
   send: 'M5 12h14M13 6l6 6-6 6',
+  camera: 'M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM12 10.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
   prev: 'M15 6l-6 6 6 6',
   next: 'M9 6l6 6-6 6',
 };
@@ -43,7 +44,7 @@ export function TxRow({ tx, t, lang, pockets, view, onClick }: { tx: Tx; t: T; l
   const label = transfer ? t.transfer(labelOf(tx.pocket), labelOf(tx.toPocket!)) : tx.type === 'expense' && tx.category ? t.cats[tx.category] : t.types[tx.type];
   const icon = tx.category && (tx.type === 'expense' || tx.type === 'income') ? CAT_ICON[tx.category] : TYPE_ICON[tx.type];
   const pocket = view === 'all' && !transfer && tx.pocket && pockets.length > 1 && labelOf(tx.pocket);
-  const sub = [pocket, tx.person, tx.method && t.methods[tx.method], shortDate(tx.date, lang)].filter(Boolean).join(' · ');
+  const sub = [pocket, tx.person, tx.method && t.methods[tx.method], shortDate(tx.date, lang), tx.receipt && '📎'].filter(Boolean).join(' · ');
   return (
     <button onClick={onClick} className="flex w-full items-center gap-3 rounded-xl px-1 py-2.5 text-start transition hover:bg-slate-50 dark:hover:bg-slate-800/60">
       <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-lg dark:bg-slate-800">{icon}</span>

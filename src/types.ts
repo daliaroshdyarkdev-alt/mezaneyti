@@ -33,6 +33,7 @@ export interface Tx extends Draft {
   text: string;
   date: string; // ISO
   note?: string;
+  receipt?: boolean; // has a photo in lib/photos.ts
   incomplete: boolean;
 }
 

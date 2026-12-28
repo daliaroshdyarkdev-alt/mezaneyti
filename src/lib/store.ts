@@ -43,6 +43,11 @@ export function useStore() {
   return [state, setState] as const;
 }
 
+/** Ids of the transactions saved on this device right now. */
+export function savedIds(): Set<string> | null {
+  try { return new Set((JSON.parse(localStorage.getItem(KEY)!) as State).txs.map(x => x.id)); } catch { return null; }
+}
+
 export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
 
 export function makeTx(text: string, d = parseLocal(text), date = new Date(), pocket = 'household'): Tx {

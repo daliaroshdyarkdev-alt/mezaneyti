@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Settings, Tx } from './types';
-import { useStore, makeTx, sampleTxs } from './lib/store';
+import { useStore, makeTx, sampleTxs, savedIds } from './lib/store';
+import { prunePhotos, putPhoto } from './lib/photos';
+import { parseReceipt } from './lib/receipt';
 import { balance, inPocket, missingFields } from './lib/finance';
 import { mergeAnswer } from './lib/parser';
 import { dict, money, savedMsg } from './lib/i18n';
@@ -26,6 +28,8 @@ export default function App() {
   const [pocket, setPocket] = useState('all');
   const [editing, setEditing] = useState<Tx | null>(null);
   const [moving, setMoving] = useState(false);
+  const [scan, setScan] = useState<number | null>(null);
+  const [draft, setDraft] = useState<{ tx: Tx; photo: Blob; sure: boolean } | null>(null);
   const [toast, setToast] = useState<{ msg: string; undo?: Tx[] } | null>(null);
 
   useEffect(() => {
@@ -36,7 +40,12 @@ export default function App() {
   }, [s.lang, s.theme]);
 
   useEffect(() => {
-    if (!toast) return;
+    if (!toast) {
+      // Undo is no longer possible, so photos of deleted entries can go (also runs when the app opens).
+      const keep = savedIds();
+      if (keep) prunePhotos(keep).catch(() => {});
+      return;
+    }
     const id = setTimeout(() => setToast(null), 5000);
     return () => clearTimeout(id);
   }, [toast]);
@@ -75,6 +84,38 @@ export default function App() {
       : makeTx(text, d, new Date(), choosePocket(text, d.category, s.pockets, sel));
     commit([tx, ...latest.current.txs], savedText(tx));
     return tx;
+  };
+
+  /** Read a receipt photo, then let the user check it. Nothing is saved until they do. */
+  const receipt = async (file: File) => {
+    setScan(0);
+    try {
+      const { readText, shrink } = await import('./lib/ocr');
+      let photo: Blob;
+      try { photo = await shrink(file); } catch { return setToast({ msg: t.receiptBadFile }); }
+      const text = await readText(file, p => setScan(Math.round(p * 100))).catch(() => ''); // unreadable: the user types the total
+      const d = parseReceipt(text);
+      const ps = latest.current.settings.pockets;
+      const pk = sel !== 'all' ? sel : ps.length === 1 ? ps[0].id : guessByDesc(d.shop, d.category, ps) ?? '';
+      const label = d.shop ? `${t.receipt} · ${d.shop}` : t.receipt;
+      const tx = makeTx(label, { type: 'expense', amount: d.amount, category: d.category, method: d.method, person: null }, d.date ?? new Date(), pk);
+      setDraft({ tx: { ...tx, receipt: true }, photo, sure: d.sure });
+    } catch {
+      setToast({ msg: t.receiptBadFile });
+    } finally {
+      setScan(null);
+    }
+  };
+
+  const saveReceipt = async (n: Tx, photo: Blob) => {
+    const tx = { ...n, toPocket: n.type === 'internal' && n.toPocket !== n.pocket ? n.toPocket : undefined, incomplete: missingFields(n).length > 0 };
+    commit([tx, ...latest.current.txs], savedText(tx));
+    setDraft(null);
+    try {
+      await putPhoto(tx.id, photo);
+    } catch {
+      commit(latest.current.txs.map(x => (x.id === tx.id ? { ...x, receipt: undefined } : x)), t.receiptNoPhoto);
+    }
   };
 
   const moveMoney = (from: string, to: string, amount: number) => {
@@ -154,7 +195,7 @@ export default function App() {
         {tab === 'home' && (
           <Dashboard s={s} t={t} txs={viewTxs} opening={opening} pockets={pockets} sel={sel} onSel={setPocket}
             onOpen={setEditing} onSettings={() => setTab('settings')} onMove={() => setMoving(true)}
-            capture={{ onCapture: capture, onAnswer: answer, onPickPocket: pickPocket, onLater: () => setToast({ msg: t.savedLater }), onEdit: tx => setEditing(latest.current.txs.find(x => x.id === tx.id) ?? tx) }} />
+            capture={{ onReceipt: receipt, scan, onCapture: capture, onAnswer: answer, onPickPocket: pickPocket, onLater: () => setToast({ msg: t.savedLater }), onEdit: tx => setEditing(latest.current.txs.find(x => x.id === tx.id) ?? tx) }} />
         )}
         {tab === 'reports' && (
           <Reports t={t} lang={s.lang} name={s.name} txs={viewTxs} pockets={pockets} balances={balances} sel={sel} onSel={setPocket} onOpen={setEditing} />
@@ -180,11 +221,15 @@ export default function App() {
         <ReviewSheet key={editing.id} tx={editing} t={t} pockets={pockets} onSave={save} onDelete={remove} onClose={() => setEditing(null)} />
       )}
 
+      {draft && !editing && !moving && (
+        <ReviewSheet key={draft.tx.id} tx={draft.tx} t={t} pockets={pockets} scanned={draft} onSave={n => saveReceipt(n, draft.photo)} onDelete={() => {}} onClose={() => setDraft(null)} />
+      )}
+
       {moving && pockets.length > 1 && (
         <MoveSheet t={t} pockets={pockets} balances={balances} from={sel === 'all' ? pockets[0].id : sel} onMove={moveMoney} onClose={() => setMoving(false)} />
       )}
 
-      {toast && !editing && !moving && (
+      {toast && !editing && !moving && !draft && (
         <div role="status" className="fixed inset-x-0 bottom-20 z-50 flex justify-center px-4">
           <div className="flex max-w-md items-center gap-3 rounded-2xl bg-slate-900 py-2.5 ps-4 pe-2 text-sm text-white shadow-lg dark:bg-slate-700">
             <span>{toast.msg}</span>
