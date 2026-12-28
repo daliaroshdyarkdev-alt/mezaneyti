@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Category, Lang, Tx, TxType } from '../types';
-import { signed } from '../lib/finance';
+import { effect } from '../lib/finance';
 import { money, num, shortDate, type T } from '../lib/i18n';
 
 export const Card = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
@@ -33,10 +33,16 @@ export const Stat = ({ label, value, t, tone = '' }: { label: string; value: num
 const CAT_ICON: Record<Category, string> = { groceries: '🥬', food: '🍔', transport: '🚕', bills: '💡', rent: '🏠', health: '💊', shopping: '🛍️', fun: '🎬', education: '📚', family: '👨‍👩‍👧', salary: '💼', other: '🧾' };
 const TYPE_ICON: Record<TxType, string> = { expense: '🧾', income: '💰', transfer_out: '📤', internal: '🔁', borrow: '🤝', lend: '🤝', repay_out: '↩️', repay_in: '↪️' };
 
-export function TxRow({ tx, t, lang, pocket, onClick }: { tx: Tx; t: T; lang: Lang; pocket?: string; onClick: () => void }) {
-  const s = signed(tx);
-  const label = tx.type === 'expense' && tx.category ? t.cats[tx.category] : t.types[tx.type];
+export interface PocketOpt { id: string; label: string }
+
+/** view = the pocket being looked at ('all' or an id): it decides the sign of a pocket transfer. */
+export function TxRow({ tx, t, lang, pockets, view, onClick }: { tx: Tx; t: T; lang: Lang; pockets: PocketOpt[]; view: string; onClick: () => void }) {
+  const s = effect(tx, view);
+  const labelOf = (id: string) => pockets.find(p => p.id === id)?.label ?? t.none;
+  const transfer = tx.type === 'internal' && tx.toPocket;
+  const label = transfer ? t.transfer(labelOf(tx.pocket), labelOf(tx.toPocket!)) : tx.type === 'expense' && tx.category ? t.cats[tx.category] : t.types[tx.type];
   const icon = tx.category && (tx.type === 'expense' || tx.type === 'income') ? CAT_ICON[tx.category] : TYPE_ICON[tx.type];
+  const pocket = view === 'all' && !transfer && tx.pocket && pockets.length > 1 && labelOf(tx.pocket);
   const sub = [pocket, tx.person, tx.method && t.methods[tx.method], shortDate(tx.date, lang)].filter(Boolean).join(' · ');
   return (
     <button onClick={onClick} className="flex w-full items-center gap-3 rounded-xl px-1 py-2.5 text-start transition hover:bg-slate-50 dark:hover:bg-slate-800/60">

@@ -39,7 +39,7 @@ const en = {
   later: 'Answer later',
   edit: 'Edit',
   answerPh: 'e.g. 200, groceries',
-  q: { prefix: 'Quick one — ', amount: 'how much', category: 'what was it for', person: 'who was it with', pocket: 'which pocket', join: ', ', last: ', and ', end: '?' } as Record<Field | 'prefix' | 'join' | 'last' | 'end', string>,
+  q: { prefix: 'Quick one — ', amount: 'how much', category: 'what was it for', person: 'who was it with', pocket: 'which pocket', fromPocket: 'which pocket is it from', join: ', ', last: ', and ', end: '?' } as Record<Field | 'fromPocket' | 'prefix' | 'join' | 'last' | 'end', string>,
   saved: { expense: 'Got it ✅', income: 'Payday! 🎉 Logged.', borrow: 'Logged as a loan — not income, nice try 😉', internal: 'Moving money between your own pockets — not counted as spending 👌', other: 'Logged ✅' },
   savedPartial: 'Saved ✅ — just one small detail missing.',
   savedLater: 'Saved as incomplete — finish it whenever.',
@@ -56,6 +56,18 @@ const en = {
   nav: { home: 'Home', reports: 'Reports', settings: 'Settings' },
   perWeek: 'Weekly',
   perMonth: 'Monthly',
+  allTime: 'All time',
+  allReport: 'Full report',
+  byMonth: 'Spending by month',
+  movedIn: 'Moved in from other pockets',
+  movedOut: 'Moved out to other pockets',
+  noPocket: 'Pocket not decided yet',
+  moveMoney: 'Move money between pockets',
+  moveSave: 'Move',
+  fromPocket: 'From pocket',
+  toPocket: 'To pocket',
+  transfer: (a: string, b: string) => `${a} → ${b}`,
+  moved: 'Moved ✅ — not counted as spending.',
   weekReport: 'Weekly report',
   monthReport: 'Monthly report',
   prev: 'Previous',
@@ -93,7 +105,7 @@ const en = {
   pocketOpening: 'Starting balance',
   addPocket: 'Add pocket',
   newPocket: 'New pocket',
-  confirmDelPocket: (n: string, to: string) => `Delete “${n}”? Its entries will move to “${to}”.`,
+  confirmDelPocket: (n: string, to: string) => `Delete “${n}”? Its entries and balance will move to “${to}”.`,
   savingTo: (n: string) => `Saving to ${n}`,
   autoPocket: 'Pocket picked automatically',
   pocketDesc: 'What goes here?',
@@ -145,7 +157,7 @@ const ar: Dict = {
   later: 'أرد بعدين',
   edit: 'تعديل',
   answerPh: 'مثلاً: 200 خضار',
-  q: { prefix: 'سؤال سريع: ', amount: 'كام', category: 'كانت على إيه', person: 'مع مين', pocket: 'في أنهي جيب', join: ' و', last: ' و', end: '؟' },
+  q: { prefix: 'سؤال سريع: ', amount: 'كام', category: 'كانت على إيه', person: 'مع مين', pocket: 'في أنهي جيب', fromPocket: 'من أنهي جيب', join: ' و', last: ' و', end: '؟' },
   saved: { expense: 'اتسجلت ✅', income: 'قبضت؟ ألف مبروك 🎉 اتسجلت.', borrow: 'اتسجلت كسلفة — مش هنعدّها دخل 😉', internal: 'نقل فلوس بينك وبين نفسك — مش هنحسبه مصروف 👌', other: 'اتسجلت ✅' },
   savedPartial: 'اتسجلت ✅ — ناقص تفصيلة صغيرة بس.',
   savedLater: 'اتحفظت ناقصة — كمّلها وقت ما تحب.',
@@ -162,6 +174,18 @@ const ar: Dict = {
   nav: { home: 'الرئيسية', reports: 'التقارير', settings: 'الإعدادات' },
   perWeek: 'أسبوعي',
   perMonth: 'شهري',
+  allTime: 'كل الفترة',
+  allReport: 'تقرير كامل',
+  byMonth: 'المصاريف بالشهر',
+  movedIn: 'جه من جيوب تانية',
+  movedOut: 'راح لجيوب تانية',
+  noPocket: 'لسه من غير جيب',
+  moveMoney: 'انقل فلوس بين الجيوب',
+  moveSave: 'انقل',
+  fromPocket: 'من جيب',
+  toPocket: 'لجيب',
+  transfer: (a, b) => `من ${a} إلى ${b}`,
+  moved: 'اتنقلت ✅ — مش محسوبة مصروف.',
   weekReport: 'تقرير أسبوعي',
   monthReport: 'تقرير شهري',
   prev: 'اللي قبله',
@@ -199,7 +223,7 @@ const ar: Dict = {
   pocketOpening: 'الرصيد الأولي',
   addPocket: 'ضيف جيب',
   newPocket: 'جيب جديد',
-  confirmDelPocket: (n, to) => `تمسح "${n}"؟ معاملاته هتتنقل لـ "${to}".`,
+  confirmDelPocket: (n, to) => `تمسح "${n}"؟ معاملاته ورصيده هيتنقلوا لـ "${to}".`,
   savingTo: n => `هيتسجل في: ${n}`,
   autoPocket: 'الجيب بيتحدد تلقائي',
   pocketDesc: 'بيتصرف منه على إيه؟',
@@ -213,10 +237,10 @@ const ar: Dict = {
 export const dict: Record<Lang, Dict> = { en, ar };
 export type T = Dict;
 
-export const EXAMPLES = ['دفعت 120 خضار كاش', '120 khodar', 'حولت لماما 500 على إنستاباي', '1000 instapay for Farah', 'قبضت 15000', 'استلفت 500 من Ahmed'];
+export const EXAMPLES = ['دفعت 120 خضار كاش', '120 khodar', 'حولت لماما 500 على إنستاباي', '1000 instapay for Farah', 'قبضت 15000', 'استلفت 500 من Ahmed', 'حولت 500 من البيت لشخصي'];
 
-export const question = (fields: Field[], t: T) => {
-  const p = fields.map(f => t.q[f]);
+export const question = (fields: Field[], t: T, transfer = false) => {
+  const p = fields.map(f => t.q[transfer && f === 'pocket' ? 'fromPocket' : f]);
   const body = p.length > 1 ? p.slice(0, -1).join(t.q.join) + t.q.last + p[p.length - 1] : p[0];
   return t.q.prefix + body + t.q.end;
 };

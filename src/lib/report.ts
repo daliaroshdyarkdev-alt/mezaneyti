@@ -1,17 +1,34 @@
 // Turns a report into files the user can keep: rows for Google Sheets / CSV, and the browser's print-to-PDF.
-import type { Category } from '../types';
+import type { Category, Tx } from '../types';
 import type { Period, Report } from './finance';
 import { localDay, type T } from './i18n';
 
 type Cell = string | number;
 
 export const fileBase = (kind: Period, r: Report) =>
-  `mezaneyti-${kind}-${kind === 'month' ? localDay(r.from).slice(0, 7) : localDay(r.from)}`;
+  `mezaneyti-${kind}-${kind === 'month' ? localDay(r.from).slice(0, 7) : localDay(kind === 'all' ? new Date() : r.from)}`;
+
+/** Extra totals under income/spending/net: pocket transfers, and current balances on the all-time report. */
+export function extraTotals(r: Report, kind: Period, t: T, sel: string, pockets: { id: string; label: string }[], balances: Record<string, number>): [string, number][] {
+  const out: [string, number][] = [];
+  if (r.movedIn) out.push([t.movedIn, r.movedIn]);
+  if (r.movedOut) out.push([t.movedOut, r.movedOut]);
+  if (kind === 'all') {
+    out.push([t.balance, balances[sel]]);
+    if (sel === 'all' && pockets.length > 1) {
+      for (const p of pockets) out.push([`${t.balance} · ${p.label}`, balances[p.id]]);
+      // Entries still waiting for a pocket, so the lines above add up to the total.
+      const rest = Math.round((balances.all - pockets.reduce((s, p) => s + balances[p.id], 0)) * 100) / 100;
+      if (rest) out.push([t.noPocket, rest]);
+    }
+  }
+  return out;
+}
 
 export const sortedCats = (r: Report) => (Object.entries(r.byCat) as [Category, number][]).sort((a, b) => b[1] - a[1]);
 export const pct = (v: number, total: number) => (total ? Math.round((v / total) * 100) : 0);
 
-export function reportRows(r: Report, t: T, title: string, period: string, scope: string, pocketOf: (id: string) => string): Cell[][] {
+export function reportRows(r: Report, t: T, title: string, period: string, scope: string, extra: [string, number][], pocketOf: (id: string) => string): Cell[][] {
   return [
     [`${t.appName} · ${title}`],
     [period],
@@ -20,14 +37,15 @@ export function reportRows(r: Report, t: T, title: string, period: string, scope
     [t.income, r.income],
     [t.spending, r.spending],
     [t.net, r.remaining],
+    ...extra,
     [],
     [t.category, `${t.amount} (${t.currency})`, '%'],
     ...sortedCats(r).map(([c, v]): Cell[] => [t.cats[c], v, `${pct(v, r.spending)}%`]),
     [],
-    [t.date, t.type, t.category, t.person, t.method, t.pocket, `${t.amount} (${t.currency})`, t.youWrote, t.note, t.status],
-    ...r.list.map((x): Cell[] => [
+    [t.date, t.type, t.category, t.person, t.method, t.pocket, t.toPocket, `${t.amount} (${t.currency})`, t.youWrote, t.note, t.status],
+    ...r.list.map((x: Tx): Cell[] => [
       localDay(x.date), t.types[x.type], x.category ? t.cats[x.category] : '', x.person ?? '', x.method ? t.methods[x.method] : '',
-      pocketOf(x.pocket), x.amount ?? '', x.text, x.note ?? '', x.incomplete ? t.needs : '',
+      pocketOf(x.pocket), x.toPocket ? pocketOf(x.toPocket) : '', x.amount ?? '', x.text, x.note ?? '', x.incomplete ? t.needs : '',
     ]),
   ];
 }

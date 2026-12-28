@@ -3,9 +3,7 @@ import type { Settings, Tx } from '../types';
 import { balance, debts, monthStart, periodTotals } from '../lib/finance';
 import { money, num, type T } from '../lib/i18n';
 import { QuickCapture } from '../components/QuickCapture';
-import { Card, Icon, PocketChips, Stat, TxRow } from '../components/ui';
-
-export interface PocketOpt { id: string; label: string }
+import { Card, Icon, PocketChips, Stat, TxRow, type PocketOpt } from '../components/ui';
 
 interface Props {
   s: Settings;
@@ -18,13 +16,14 @@ interface Props {
   capture: Omit<Parameters<typeof QuickCapture>[0], 't' | 'lang' | 'target' | 'pockets'>;
   onOpen: (tx: Tx) => void;
   onSettings: () => void;
+  onMove: () => void;
 }
 
-export function Dashboard({ s, t, txs, opening, pockets, sel, onSel, capture, onOpen, onSettings }: Props) {
+export function Dashboard({ s, t, txs, opening, pockets, sel, onSel, capture, onOpen, onSettings, onMove }: Props) {
   const [all, setAll] = useState(false);
   const sorted = [...txs].sort((a, b) => b.date.localeCompare(a.date));
   const shown = all ? sorted : sorted.slice(0, 6);
-  const bal = balance(txs, opening);
+  const bal = balance(txs, opening, sel);
   const m = periodTotals(txs, monthStart());
   const d = debts(txs);
   const multi = pockets.length > 1;
@@ -57,6 +56,9 @@ export function Dashboard({ s, t, txs, opening, pockets, sel, onSel, capture, on
               {d.owed > 0 && <span className="text-emerald-600 dark:text-emerald-400">{t.owed}: <bdi>{num(d.owed)}</bdi></span>}
             </div>
           )}
+          {multi && (
+            <button onClick={onMove} className="btn-ghost -mx-2 mt-2 px-2 text-start text-sm text-emerald-700 dark:text-emerald-400">⇄ {t.moveMoney}</button>
+          )}
         </Card>
 
         <div>
@@ -74,7 +76,7 @@ export function Dashboard({ s, t, txs, opening, pockets, sel, onSel, capture, on
         {sorted.length === 0 && <p className="py-6 text-center text-sm text-slate-500">{t.empty}</p>}
         <div className="divide-y divide-slate-100 dark:divide-slate-800">
           {shown.map(tx => (
-            <TxRow key={tx.id} tx={tx} t={t} lang={s.lang} pocket={multi && sel === 'all' ? labelOf(tx.pocket) : undefined} onClick={() => onOpen(tx)} />
+            <TxRow key={tx.id} tx={tx} t={t} lang={s.lang} pockets={pockets} view={sel} onClick={() => onOpen(tx)} />
           ))}
         </div>
         {sorted.length > 6 && (

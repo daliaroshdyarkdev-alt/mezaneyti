@@ -104,10 +104,10 @@ export function QuickCapture({ t, target, pockets, onPickPocket, onCapture, onAn
       {pending ? (
         <div className="mt-3 rounded-2xl bg-white p-4 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
           <p className="truncate text-sm text-slate-500" dir="auto">“{pending.text}”</p>
-          <p className="mt-1 font-semibold">{question(missingFields(pending), t)}</p>
+          <p className="mt-1 font-semibold">{question(missingFields(pending), t, !!pending.toPocket)}</p>
           {pending.pocket === '' && (
             <div className="mt-3 flex flex-wrap gap-2">
-              {pockets.map(p => (
+              {pockets.filter(p => p.id !== pending.toPocket).map(p => (
                 <button key={p.id} onClick={() => { const n = onPickPocket(pending, p.id); setPending(n.incomplete ? n : null); }}
                   className="rounded-full bg-emerald-50 px-4 py-1.5 text-sm font-medium text-emerald-800 ring-1 ring-emerald-200 transition hover:bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-200 dark:ring-emerald-800">
                   {p.label}

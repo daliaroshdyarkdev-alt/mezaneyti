@@ -97,7 +97,7 @@ const RELATIVES = ['ماما', 'بابا', 'mama', 'baba', 'mom', 'dad'];
 const BLOCK_KW = [...Object.values(KW).flat(), ...METHOD_KW.flatMap(x => x[1]), ...CAT_KW.flatMap(x => x[1])].filter(k => !RELATIVES.includes(k));
 const STOP = new Set(['على', 'علي', 'عن', 'في', 'من', 'و', 'دفعت', 'جنيه', 'ج', 'on', 'at', 'in', 'via', 'by', 'and', 'the', 'my', 'me', 'egp', 'le', 'pounds', 'paid', 'pay', 'for', 'to', 'from']);
 
-function findPerson(raw: string, loose: boolean): string | null {
+export function findPerson(raw: string, loose: boolean): string | null {
   const ok = (w: string) => w.length > 1 && !STOP.has(norm(w)) && !any(norm(w), BLOCK_KW);
   const res = [
     /(?:^|\s)(?:for|to|from|with|le|li|men|mn)\s+(\p{L}{2,})/giu,

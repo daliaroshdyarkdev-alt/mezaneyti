@@ -22,7 +22,19 @@ export function missingFields(d: Draft & { pocket?: string }): Field[] {
 /** +amount for money in, -amount for money out, 0 for internal transfers. */
 export const signed = (t: Tx) => (IN.has(t.type) ? amt(t) : OUT.has(t.type) ? -amt(t) : 0);
 
-export const balance = (txs: Tx[], opening: number) => r2(txs.reduce((s, t) => s + signed(t), opening));
+const isTransfer = (t: Tx) => t.type === 'internal' && !!t.toPocket;
+
+/** Does an entry belong to a pocket's view? A transfer belongs to both of its pockets. */
+export const inPocket = (t: Tx, id: string) => t.pocket === id || (isTransfer(t) && t.toPocket === id);
+
+/** What an entry does to the balance being viewed: a pocket transfer is 0 overall, - in its source and + in its target. */
+export function effect(t: Tx, view = 'all') {
+  if (!isTransfer(t)) return view === 'all' || t.pocket === view ? signed(t) : 0;
+  if (view === 'all' || !t.pocket) return 0; // source still undecided: move nothing yet
+  return view === t.pocket ? -amt(t) : view === t.toPocket ? amt(t) : 0;
+}
+
+export const balance = (txs: Tx[], opening: number, view = 'all') => r2(txs.reduce((s, t) => s + effect(t, view), opening));
 
 export function periodTotals(txs: Tx[], from: Date, to = new Date(8.64e15)) {
   let income = 0, spending = 0;
@@ -53,26 +65,43 @@ export function debts(txs: Tx[]) {
 
 export const monthStart = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), 1);
 
-export type Period = 'week' | 'month';
+export type Period = 'week' | 'month' | 'all';
+const MAX_MONTHS = 24;
 
 /** Local start and end of a calendar week (Saturday to Friday, as in Egypt) or month. offset 0 = current, -1 = previous. */
-export function periodRange(kind: Period, offset: number, now = new Date()) {
+export function periodRange(kind: 'week' | 'month', offset: number, now = new Date()) {
   const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
   if (kind === 'month') return { from: new Date(y, m + offset, 1), to: new Date(y, m + offset + 1, 1, 0, 0, 0, -1) };
   const sat = d - ((now.getDay() + 1) % 7) + offset * 7;
   return { from: new Date(y, m, sat), to: new Date(y, m, sat + 7, 0, 0, 0, -1) };
 }
 
-export function report(txs: Tx[], kind: Period, offset: number, now = new Date()) {
-  const { from, to } = periodRange(kind, offset, now);
+/** First to last entry, always including today. */
+function fullRange(txs: Tx[], now: Date) {
+  const times = [now.getTime(), ...txs.map(t => new Date(t.date).getTime())];
+  const a = new Date(times.reduce((x, y) => Math.min(x, y))), b = new Date(times.reduce((x, y) => Math.max(x, y)));
+  return { from: new Date(a.getFullYear(), a.getMonth(), a.getDate()), to: new Date(b.getFullYear(), b.getMonth(), b.getDate() + 1, 0, 0, 0, -1) };
+}
+
+/** view = 'all' or a pocket id; txs must already be limited to that view. */
+export function report(txs: Tx[], kind: Period, offset: number, view = 'all', now = new Date()) {
+  const { from, to } = kind === 'all' ? fullRange(txs, now) : periodRange(kind, offset, now);
   const list = txs
     .filter(t => { const d = new Date(t.date); return d >= from && d <= to; })
     .sort((a, b) => a.date.localeCompare(b.date));
-  const days: { date: Date; spending: number }[] = [];
-  for (let d = from; d <= to; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
-    const end = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 0, -1);
-    days.push({ date: d, spending: periodTotals(list, d, end).spending });
+
+  // Chart bars: one per day, or one per month (latest 24) for the all-time report.
+  const bars: { date: Date; spending: number }[] = [];
+  const bar = (start: Date, next: Date) => bars.push({ date: start, spending: periodTotals(list, start, new Date(next.getTime() - 1)).spending });
+  if (kind === 'all') {
+    const months = Math.min(MAX_MONTHS, (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth() + 1);
+    for (let i = months - 1; i >= 0; i--) bar(new Date(to.getFullYear(), to.getMonth() - i, 1), new Date(to.getFullYear(), to.getMonth() - i + 1, 1));
+  } else {
+    for (let d = from; d <= to;) { const next = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1); bar(d, next); d = next; }
   }
-  return { from, to, list, days, noAmount: list.filter(t => t.amount == null).length, ...periodTotals(list, from, to) };
+
+  let movedIn = 0, movedOut = 0;
+  for (const t of list) if (isTransfer(t)) { const e = effect(t, view); if (e > 0) movedIn += e; else movedOut -= e; }
+  return { from, to, list, bars, movedIn: r2(movedIn), movedOut: r2(movedOut), noAmount: list.filter(t => t.amount == null).length, ...periodTotals(list, from, to) };
 }
 export type Report = ReturnType<typeof report>;

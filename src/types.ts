@@ -29,6 +29,7 @@ export interface Pocket {
 export interface Tx extends Draft {
   id: string;
   pocket: string; // '' = not decided yet (asked in the clarification)
+  toPocket?: string; // set on 'internal' entries that move money from `pocket` to another pocket
   text: string;
   date: string; // ISO
   note?: string;

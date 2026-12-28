@@ -1,6 +1,6 @@
 import type { Category, Lang, Pocket } from '../types';
 import { dict, type T } from './i18n';
-import { categoriesIn, has, norm } from './parser';
+import { categoriesIn, findPerson, has, norm } from './parser';
 
 export const DEFAULT_POCKETS = (opening = 0, lang: Lang = 'ar'): Pocket[] => [
   { id: 'household', name: '', desc: dict[lang].pocketDescDefault.household, opening },
@@ -42,4 +42,40 @@ export function guessByDesc(text: string, category: Category | null, pockets: Po
 export function choosePocket(text: string, category: Category | null, pockets: Pocket[], selected: string): string {
   if (pockets.length === 1) return pockets[0].id;
   return detectPocket(text, pockets) ?? (selected !== 'all' ? selected : null) ?? guessByDesc(text, category, pockets) ?? '';
+}
+
+// Whole words only: these mark a sentence as moving money.
+const MOVE = /(^|\s)(حولت|حول|تحويل|نقلت|نقل|انقل|وديت|بعت)(?=\s|$)|(^|[^a-z0-9])(transfer|move|sent|send|7awel|7awwel|7awal|na2al|ba3at)/;
+const FROM = '(?:من|from|men|mn|min)\\s+';
+const TO = '(?:(?:الي|to|into|ila|le|li|l)\\s+|لل|ل\\s*)';
+const FILLER = '(?:(?:جيب|pocket|the|my|el)\\s+|ال)*'; // "من جيب البيت", "to my personal"
+const MORE_ALIASES: Record<string, string[]> = { household: ['house', 'bet'], personal: ['shakhsya'] };
+
+function marked(s: string, prep: string, pockets: Pocket[]) {
+  for (const p of pockets) {
+    for (const k of [p.name, ...(ALIASES[p.id] ?? []), ...(MORE_ALIASES[p.id] ?? [])]) {
+      const key = norm(k.trim()).replace(/^(لل|ال)/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (key.length < 2) continue;
+      const m = s.match(new RegExp(`(?:^|\\s)${prep}${FILLER}${key}(?![\\p{L}\\d])`, 'u'));
+      if (m) return { id: p.id, phrase: m[0] };
+    }
+  }
+  return null;
+}
+
+/**
+ * "حولت 500 من البيت لشخصي" / "move 500 to household": money moving between the user's own pockets.
+ * With only the target named, the source is the selected chip or, with two pockets, the other one; otherwise '' (ask).
+ */
+export function detectTransfer(text: string, pockets: Pocket[], selected: string): { from: string; to: string } | null {
+  if (pockets.length < 2) return null;
+  const s = norm(text);
+  const to = marked(s, TO, pockets);
+  if (!to) return null;
+  const from = marked(s, FROM, pockets);
+  if (from) return from.id === to.id ? null : { from: from.id, to: to.id };
+  // "حولت لماما 500 للبيت" is money sent to a person, not a transfer.
+  if (!MOVE.test(s) || findPerson(s.replace(to.phrase, ' '), false)) return null;
+  const others = pockets.filter(p => p.id !== to.id);
+  return { from: others.some(p => p.id === selected) ? selected : others.length === 1 ? others[0].id : '', to: to.id };
 }

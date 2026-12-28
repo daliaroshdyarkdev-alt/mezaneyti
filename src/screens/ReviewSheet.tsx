@@ -4,7 +4,7 @@ import { CATEGORIES, METHODS, TYPES } from '../types';
 import { missingFields, NEEDS_PERSON } from '../lib/finance';
 import { localDay, type T } from '../lib/i18n';
 
-const Field = ({ label, warn, children }: { label: string; warn?: boolean; children: ReactNode }) => (
+export const Field = ({ label, warn, children }: { label: string; warn?: boolean; children: ReactNode }) => (
   <label className="grid gap-1.5 text-sm font-medium">
     <span className={warn ? 'text-amber-600 dark:text-amber-400' : ''}>{label}{warn && ' •'}</span>
     {children}
@@ -31,10 +31,18 @@ export function ReviewSheet({ tx, t, pockets, onSave, onDelete, onClose }: Props
 
         <form className="mt-4 grid gap-3" onSubmit={e => { e.preventDefault(); onSave({ ...f, person: f.person?.trim() || null }); }}>
           {pockets.length > 1 && (
-            <Field label={t.pocket} warn={miss.includes('pocket')}>
-              <select className="inp" value={f.pocket} onChange={e => set({ pocket: e.target.value })}>
+            <Field label={f.type === 'internal' ? t.fromPocket : t.pocket} warn={miss.includes('pocket')}>
+              <select className="inp" value={f.pocket} onChange={e => set({ pocket: e.target.value, toPocket: f.toPocket === e.target.value ? f.pocket || undefined : f.toPocket })}>
                 {f.pocket === '' && <option value="">{t.none}</option>}
                 {pockets.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+              </select>
+            </Field>
+          )}
+          {pockets.length > 1 && f.type === 'internal' && (
+            <Field label={t.toPocket}>
+              <select className="inp" value={f.toPocket ?? ''} onChange={e => set({ toPocket: e.target.value || undefined })}>
+                <option value="">{t.none}</option>
+                {pockets.filter(p => p.id !== f.pocket).map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
               </select>
             </Field>
           )}

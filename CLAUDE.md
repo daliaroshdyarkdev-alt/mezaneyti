@@ -17,6 +17,7 @@ React 18 + TypeScript + Vite 6 + Tailwind v4. Data in localStorage, no backend.
 - `src/screens/*`, `src/components/*`: UI.
 
 ## Conventions
+- Pocket transfers are `internal` entries with `toPocket` (source in `pocket`); use `effect(tx, view)` for their sign and `inPocket` to filter. `detectTransfer` in `pockets.ts` finds them in a sentence.
 - Internal transfers (`internal`) never count as spending or income; loans are not income or spending.
 - Use logical Tailwind classes (`ms-`, `pe-`, `text-start`) so RTL works; Arabic sets `dir="rtl"` on `<html>`.
 - Single-column grids need `grid-cols-1` so they don't overflow on mobile.
