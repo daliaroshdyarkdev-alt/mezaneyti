@@ -25,14 +25,19 @@ export function detectPocket(text: string, pockets: Pocket[]): string | null {
   return null;
 }
 
-/** Match against each pocket's description: a phrase from it in the sentence, or the same kind of spending. */
+/**
+ * Match against each pocket's description: a phrase from it in the sentence, else the same kind of spending.
+ * If several fit, the one describing that kind in general wins ("مواصلات" over "بنزين" for an Uber).
+ */
 export function guessByDesc(text: string, category: Category | null, pockets: Pocket[]): string | null {
   const s = norm(text);
-  const hits = pockets.filter(p => {
-    const phrases = (p.desc ?? '').split(/[,،\n;؛]+/).map(x => norm(x.trim())).filter(x => x.length > 2);
-    return phrases.some(ph => has(s, ph)) || (!!category && category !== 'other' && categoriesIn(p.desc ?? '').includes(category));
-  });
-  return hits.length === 1 ? hits[0].id : null; // none or several: ask instead of guessing
+  const only = (ps: Pocket[]) => (ps.length === 1 ? ps[0].id : null); // none or several: ask instead of guessing
+  const named = pockets.filter(p => (p.desc ?? '').split(/[,،\n;؛]+/).map(x => norm(x.trim())).some(x => x.length > 2 && has(s, x)));
+  if (named.length) return only(named);
+  if (!category || category === 'other') return null;
+  const same = pockets.filter(p => categoriesIn(p.desc ?? '').includes(category));
+  const general = [dict.ar.cats[category], dict.en.cats[category]].map(norm);
+  return only(same) ?? only(same.filter(p => general.some(g => has(norm(p.desc), g))));
 }
 
 /**

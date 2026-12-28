@@ -45,9 +45,9 @@ export function Reports({ t, lang, name, txs, pockets, balances, sel, onSel, onO
       </div>
 
       <div className="grid grid-cols-3 gap-3">
-        <Stat label={t.income} value={r.income} t={t} tone="text-emerald-600 dark:text-emerald-400" />
+        <Stat label={t.income} value={r.income} t={t} tone="text-emerald-700 dark:text-emerald-400" />
         <Stat label={t.spending} value={r.spending} t={t} />
-        <Stat label={t.net} value={r.remaining} t={t} tone={r.remaining < 0 ? 'text-rose-600 dark:text-rose-400' : ''} />
+        <Stat label={t.net} value={r.remaining} t={t} tone={r.remaining < 0 ? 'text-rose-700 dark:text-rose-400' : ''} />
       </div>
 
       {extra.length > 0 && (
@@ -67,7 +67,7 @@ export function Reports({ t, lang, name, txs, pockets, balances, sel, onSel, onO
           <button className="btn-primary" disabled={empty} onClick={() => printPdf(fileBase(kind, r))}>PDF</button>
           <button className="btn-primary" disabled={empty} onClick={async () => setCopy((await copyForSheets(rows())) ? 'ok' : 'failed')}>Google Sheets</button>
         </div>
-        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{empty ? t.noTx : t.pdfHint}</p>
+        <p className="mt-2 text-xs mut">{empty ? t.noTx : t.pdfHint}</p>
         {copy && (
           <div role="status" className="mt-3 grid gap-2 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
             {copy === 'ok' ? (
@@ -86,11 +86,11 @@ export function Reports({ t, lang, name, txs, pockets, balances, sel, onSel, onO
         <Card>
           <h2 className="font-semibold">{t.byCat}</h2>
           <div className="mt-3 grid gap-3">
-            {cats.length === 0 && <p className="text-sm text-slate-500">{t.quiet}</p>}
+            {cats.length === 0 && <p className="text-sm mut">{t.quiet}</p>}
             {cats.map(([c, v]) => (
               <div key={c}>
                 <div className="flex justify-between text-sm">
-                  <span>{t.cats[c]} <span className="text-slate-500">{pct(v, r.spending)}%</span></span>
+                  <span>{t.cats[c]} <span className="mut">{pct(v, r.spending)}%</span></span>
                   <bdi className="tabular-nums">{money(v, t)}</bdi>
                 </div>
                 <div className="mt-1 h-2 rounded-full bg-slate-100 dark:bg-slate-800">
@@ -115,7 +115,7 @@ export function Reports({ t, lang, name, txs, pockets, balances, sel, onSel, onO
         </Card>
       )}
 
-      <p className="text-xs text-slate-500">{t.excl}</p>
+      <p className="text-xs mut">{t.excl}</p>
 
       {createPortal(<PrintReport r={r} t={t} lang={lang} name={name} title={title} period={period} scope={scope} extra={extra} pocketOf={pocketOf} />, document.body)}
     </div>
@@ -138,9 +138,9 @@ function DayChart({ r, t, lang, kind }: { r: Report; t: T; lang: Lang; kind: Per
           {day && <>{name(day.date)} · <bdi>{money(day.spending, t)}</bdi></>}
         </p>
       </div>
-      {max === 0 ? <p className="mt-3 text-sm text-slate-500">{t.quiet}</p> : (
+      {max === 0 ? <p className="mt-3 text-sm mut">{t.quiet}</p> : (
         <>
-          <p className="mt-3 border-b border-dashed border-slate-200 text-[11px] tabular-nums text-slate-500 dark:border-slate-700"><bdi>{money(max, t)}</bdi></p>
+          <p className="mt-3 border-b border-dashed border-slate-200 text-[11px] tabular-nums mut dark:border-slate-700"><bdi>{money(max, t)}</bdi></p>
           <div className="flex h-36" onMouseLeave={() => setActive(null)}>
             {r.bars.map((d, i) => {
               const n = d.date.getDate();
@@ -152,7 +152,7 @@ function DayChart({ r, t, lang, kind }: { r: Report; t: T; lang: Lang; kind: Per
                     <span className={`w-full max-w-6 rounded-t ${active === i ? 'bg-emerald-800 dark:bg-emerald-300' : 'bg-emerald-600 dark:bg-emerald-500'}`}
                       style={{ height: `${(d.spending / max) * 100}%`, minHeight: d.spending ? 3 : 0 }} />
                   </span>
-                  <span className="h-5 whitespace-nowrap pt-1 text-[11px] leading-4 text-slate-500 dark:text-slate-400">
+                  <span className="h-5 whitespace-nowrap pt-1 text-[11px] leading-4 mut">
                     {kind === 'all' ? (i % step === 0 ? shortDate(d.date.toISOString(), lang, { month: 'short' }) : '')
                       : kind === 'week' ? shortDate(d.date.toISOString(), lang, { weekday: 'short' }) : n === 1 || n % 5 === 0 ? n : ''}
                   </span>

@@ -3,7 +3,7 @@ import type { Settings, Tx } from './types';
 import { useStore, makeTx, sampleTxs, savedIds } from './lib/store';
 import { prunePhotos, putPhoto } from './lib/photos';
 import { parseReceipt } from './lib/receipt';
-import { balance, inPocket, missingFields } from './lib/finance';
+import { balance, inPocket, missingFields, monthStart, periodTotals } from './lib/finance';
 import { mergeAnswer } from './lib/parser';
 import { dict, money, num, savedMsg } from './lib/i18n';
 import { shareContext } from './lib/split';
@@ -13,11 +13,12 @@ import { Icon } from './components/ui';
 import { MoveSheet } from './screens/MoveSheet';
 import { Onboarding } from './screens/Onboarding';
 import { Dashboard } from './screens/Dashboard';
+import { History } from './screens/History';
 import { ReviewSheet } from './screens/ReviewSheet';
 import { Reports } from './screens/Reports';
 import { SettingsScreen } from './screens/SettingsScreen';
 
-type Tab = 'home' | 'reports' | 'settings';
+type Tab = 'home' | 'history' | 'reports' | 'settings';
 
 export default function App() {
   const [state, setState] = useStore();
@@ -26,6 +27,9 @@ export default function App() {
   const { settings: s, txs } = state;
   const t = dict[s.lang];
   const [tab, setTab] = useState<Tab>('home');
+  const [needs, setNeeds] = useState(false); // open the history on entries that need details
+  const [anchor, setAnchor] = useState(''); // part of the next screen to scroll to
+  const go = (k: Tab, at = '') => { setTab(k); setAnchor(at); };
   const [pocket, setPocket] = useState('all');
   const [editing, setEditing] = useState<Tx | null>(null);
   const [moving, setMoving] = useState(false);
@@ -39,6 +43,12 @@ export default function App() {
     h.dir = s.lang === 'ar' ? 'rtl' : 'ltr';
     h.classList.toggle('dark', s.theme === 'dark');
   }, [s.lang, s.theme]);
+
+  useEffect(() => {
+    const el = anchor && document.getElementById(anchor);
+    if (el) el.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [tab, anchor]);
 
   useEffect(() => {
     if (!toast) {
@@ -58,6 +68,7 @@ export default function App() {
   const opening = s.pockets.filter(p => sel === 'all' || p.id === sel).reduce((a, p) => a + (Number(p.opening) || 0), 0);
   const balances: Record<string, number> = { all: balance(txs, s.pockets.reduce((a, p) => a + (Number(p.opening) || 0), 0)) };
   for (const p of s.pockets) balances[p.id] = balance(txs, Number(p.opening) || 0, p.id);
+  const cards = s.pockets.map((p, i) => ({ ...pockets[i], balance: balances[p.id], spent: periodTotals(txs.filter(x => inPocket(x, p.id)), monthStart()).spending, limit: p.limit }));
   const labelOf = (id: string) => pockets.find(p => p.id === id)?.label ?? '';
   /** Confirmation text: a transfer names both pockets, anything else names its pocket. */
   const savedText = (tx: Tx) =>
@@ -194,15 +205,18 @@ export default function App() {
     );
   }
 
-  const nav: [Tab, 'home' | 'chart' | 'gear'][] = [['home', 'home'], ['reports', 'chart'], ['settings', 'gear']];
+  const nav: [Exclude<Tab, 'history'>, 'home' | 'chart' | 'gear'][] = [['home', 'home'], ['reports', 'chart'], ['settings', 'gear']];
 
   return (
     <>
       <main className="mx-auto max-w-md px-4 pb-28 pt-6 md:max-w-4xl">
         {tab === 'home' && (
-          <Dashboard s={s} t={t} txs={viewTxs} opening={opening} pockets={pockets} sel={sel} onSel={setPocket}
-            onOpen={setEditing} onSettings={() => setTab('settings')} onMove={() => setMoving(true)}
+          <Dashboard s={s} t={t} txs={viewTxs} opening={opening} pockets={cards} sel={sel} onSel={setPocket}
+            onOpen={setEditing} onSettings={() => go('settings')} onPockets={() => go('settings', 'pockets')} onHistory={(n = false) => { setNeeds(n); go('history'); }} onMove={() => setMoving(true)}
             capture={{ find: id => txs.find(x => x.id === id), onReceipt: receipt, scan, onCapture: capture, onAnswer: answer, onPickPocket: pickPocket, onLater: () => setToast({ msg: t.savedLater }), onEdit: tx => setEditing(latest.current.txs.find(x => x.id === tx.id) ?? tx) }} />
+        )}
+        {tab === 'history' && (
+          <History t={t} lang={s.lang} txs={viewTxs} pockets={pockets} sel={sel} startNeeds={needs} onSel={setPocket} onOpen={setEditing} onBack={() => go('home')} />
         )}
         {tab === 'reports' && (
           <Reports t={t} lang={s.lang} name={s.name} txs={viewTxs} pockets={pockets} balances={balances} sel={sel} onSel={setPocket} onOpen={setEditing} />
@@ -212,15 +226,18 @@ export default function App() {
         )}
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
-        <div className="mx-auto grid max-w-md grid-cols-3">
-          {nav.map(([k, icon]) => (
-            <button key={k} onClick={() => setTab(k)} aria-current={tab === k ? 'page' : undefined}
-              className={`flex flex-col items-center gap-0.5 py-2.5 text-xs font-medium transition ${tab === k ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500'}`}>
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] dark:border-slate-800 dark:bg-slate-900">
+        <div className="mx-auto grid h-[calc(3.75rem-1px)] max-w-md grid-cols-3">
+          {nav.map(([k, icon]) => {
+            const on = tab === k || (k === 'home' && tab === 'history');
+            return (
+            <button key={k} onClick={() => go(k)} aria-current={on ? 'page' : undefined}
+              className={`flex flex-col items-center justify-center gap-0.5 text-xs transition ${on ? 'font-bold text-emerald-700 dark:text-emerald-400' : 'mut font-medium'}`}>
               <Icon name={icon} />
               {t.nav[k]}
             </button>
-          ))}
+            );
+          })}
         </div>
       </nav>
 
@@ -237,7 +254,7 @@ export default function App() {
       )}
 
       {toast && !editing && !moving && !draft && (
-        <div role="status" className="fixed inset-x-0 bottom-20 z-50 flex justify-center px-4">
+        <div role="status" className="fixed inset-x-0 top-[calc(0.75rem+env(safe-area-inset-top))] z-50 md:bottom-20 md:top-auto flex justify-center px-4">
           <div className="flex max-w-md items-center gap-3 rounded-2xl bg-slate-900 py-2.5 ps-4 pe-2 text-sm text-white shadow-lg dark:bg-slate-700">
             <span>{toast.msg}</span>
             {toast.undo && (

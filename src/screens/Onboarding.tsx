@@ -34,7 +34,7 @@ export function Onboarding({ initialLang, onDone }: { initialLang: Lang; onDone:
 
       {step === 0 ? (
         <div className="grid gap-3">
-          <p className="text-center text-sm text-slate-500">اختار اللغة · Choose your language</p>
+          <p className="text-center text-sm mut">اختار اللغة · Choose your language</p>
           {(['ar', 'en'] as Lang[]).map(l => (
             <button key={l} onClick={() => { setLang(l); setStep(1); }}
               className="rounded-2xl bg-white p-4 text-lg font-semibold shadow-sm ring-1 ring-slate-200 transition hover:ring-emerald-500 dark:bg-slate-900 dark:ring-slate-800">
@@ -50,7 +50,7 @@ export function Onboarding({ initialLang, onDone }: { initialLang: Lang; onDone:
           </label>
           <label className="grid gap-1.5 text-sm font-medium">{t.opening}
             <input className="inp" type="number" inputMode="decimal" min="0" value={opening} onChange={e => setOpening(e.target.value)} />
-            <span className="text-xs font-normal text-slate-500">{t.openingHint}</span>
+            <span className="text-xs font-normal mut">{t.openingHint}</span>
           </label>
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" checked={sample} onChange={e => setSample(e.target.checked)} className="mt-0.5 size-4 accent-emerald-600" />

@@ -9,8 +9,8 @@ const VKEY = 'mezaneyti:voiceLang';
 
 interface Props {
   t: T;
-  lang: Lang;
-  target?: string;
+  target?: string; // label of the pocket being viewed
+  examples: boolean; // show example sentences (new users)
   pockets: { id: string; label: string }[];
   onPickPocket: (tx: Tx, pocket: string) => Tx;
   /** Saves one entry per part. `amount` overrides what a single part says. */
@@ -24,7 +24,7 @@ interface Props {
   scan: number | null; // % read of the receipt being scanned, null when idle
 }
 
-export function QuickCapture({ t, target, pockets, onPickPocket, onCapture, find, onAnswer, onLater, onEdit, onReceipt, scan }: Props) {
+export function QuickCapture({ t, target, examples, pockets, onPickPocket, onCapture, find, onAnswer, onLater, onEdit, onReceipt, scan }: Props) {
   const [text, setText] = useState('');
   const [ans, setAns] = useState('');
   // Entries still missing something, asked about one at a time.
@@ -99,38 +99,14 @@ export function QuickCapture({ t, target, pockets, onPickPocket, onCapture, find
     try { r.start(); } catch { rec.current = null; setListening(false); setHint(t.micErr.unsupported); }
   };
 
-  return (
-    <section className="rounded-3xl bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-lg shadow-emerald-900/10">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h2 className="text-lg font-semibold">{t.captureTitle}</h2>
-        {pockets.length > 1 && <span className="text-xs font-medium text-emerald-100">{target ? t.savingTo(target) : t.autoPocket}</span>}
-      </div>
-      <form onSubmit={submit} className="mt-3 flex items-center gap-2 rounded-2xl bg-white p-1.5 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
-        <input value={text} onChange={e => { setText(e.target.value); setMany(null); }} placeholder={t.capturePh} dir="auto" aria-label={t.captureTitle}
-          className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-base outline-none placeholder:text-slate-400" />
-        <button type="button" onClick={toggleVoice} title={t.voiceLang} aria-label={`${t.voiceLang}: ${vLang === 'ar' ? 'العربية' : 'English'}`}
-          className="h-11 min-w-9 shrink-0 rounded-xl px-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
-          {vLang === 'ar' ? 'ع' : 'EN'}
-        </button>
-        <button type="button" onClick={mic} aria-label="Microphone"
-          className={`grid size-11 shrink-0 place-items-center rounded-xl transition ${listening ? 'animate-pulse bg-rose-500 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'}`}>
-          <Icon name="mic" />
-        </button>
-        <button disabled={!text.trim() || busy} aria-label="Save" className="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white transition hover:bg-emerald-700 disabled:opacity-40">
-          <Icon name="send" className="size-5 rtl:-scale-x-100" />
-        </button>
-      </form>
-      <label className={`mt-2 flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-white/15 px-4 text-sm font-medium transition focus-within:ring-2 focus-within:ring-white ${scan == null ? 'cursor-pointer hover:bg-white/25' : 'animate-pulse'}`}>
-        <Icon name="camera" />
-        <span aria-live="polite">{scan == null ? t.receiptAdd : t.receiptReading(scan)}</span>
-        <input type="file" accept="image/*" className="sr-only" disabled={scan != null}
-          onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onReceipt(f); }} />
-      </label>
-      {scan != null && <p className="mt-1.5 text-center text-xs text-emerald-100">{t.receiptFirst}</p>}
-      {hint && <p className="mt-2 text-sm text-emerald-50">{hint}</p>}
+  const typed = !!text.trim();
 
+  // On phones this is docked above the tab bar, within thumb reach; on wide screens it is a normal card.
+  return (
+    <section className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-30 rounded-t-2xl border-t border-slate-200 bg-white px-4 pb-3 pt-2 shadow-[0_-6px_20px_rgb(15_23_42/0.12)] dark:border-slate-700 dark:bg-slate-900 md:static md:rounded-2xl md:border md:py-4 md:shadow-sm">
+      <div className="mx-auto max-w-md md:max-w-none">
       {many ? (
-        <div role="group" aria-label={t.manyAsk(many.amounts.map(num).join(' + '))} className="mt-3 rounded-2xl bg-white p-4 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+        <div role="group" aria-label={t.manyAsk(many.amounts.map(num).join(' + '))} className="mb-3 max-h-[55dvh] overflow-y-auto rounded-2xl bg-slate-100 p-4 dark:bg-slate-800">
           <p className="font-semibold">{t.manyAsk(many.amounts.map(num).join(' + '))}</p>
           <div className="mt-3 grid grid-cols-1 gap-2">
             <button className="btn-primary" disabled={busy} onClick={() => store(many.parts)}>
@@ -139,7 +115,7 @@ export function QuickCapture({ t, target, pockets, onPickPocket, onCapture, find
             </button>
             {[...new Set([many.amounts.reduce((a, b) => a + b, 0), ...many.amounts])].map((v, i) => (
               <button key={v} disabled={busy} onClick={() => store([text.trim()], Math.round(v * 100) / 100)}
-                className="rounded-xl bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-800 ring-1 ring-emerald-200 transition hover:bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-200 dark:ring-emerald-800">
+                className="rounded-xl bg-white px-4 py-2.5 text-sm font-medium text-emerald-800 ring-1 ring-emerald-200 transition hover:bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-200 dark:ring-emerald-800">
                 {(i === 0 ? t.manyTotal : t.manyOnly)(num(v))}
               </button>
             ))}
@@ -147,14 +123,14 @@ export function QuickCapture({ t, target, pockets, onPickPocket, onCapture, find
           </div>
         </div>
       ) : pending ? (
-        <div className="mt-3 rounded-2xl bg-white p-4 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
-          <p className="truncate text-sm text-slate-500" dir="auto">“{pending.text}”</p>
+        <div className="mb-3 max-h-[55dvh] overflow-y-auto rounded-2xl bg-slate-100 p-4 dark:bg-slate-800">
+          <p className="truncate text-sm mut" dir="auto">“{pending.text}”</p>
           <p className="mt-1 font-semibold">{question(missingFields(pending), t, !!pending.toPocket)}</p>
           {pending.pocket === '' && (
             <div className="mt-3 flex flex-wrap gap-2">
               {pockets.filter(p => p.id !== pending.toPocket).map(p => (
                 <button key={p.id} onClick={() => onPickPocket(pending, p.id)}
-                  className="rounded-full bg-emerald-50 px-4 py-1.5 text-sm font-medium text-emerald-800 ring-1 ring-emerald-200 transition hover:bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-200 dark:ring-emerald-800">
+                  className="rounded-full bg-white px-4 py-2 text-sm font-medium text-emerald-800 ring-1 ring-emerald-200 transition hover:bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-200 dark:ring-emerald-800">
                   {p.label}
                 </button>
               ))}
@@ -169,14 +145,51 @@ export function QuickCapture({ t, target, pockets, onPickPocket, onCapture, find
             <button className="btn-ghost px-2 py-1.5" onClick={() => { onEdit(pending); skip(pending); }}>{t.edit}</button>
           </div>
         </div>
-      ) : (
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          <span className="text-sm text-emerald-100">{t.tryThese}</span>
-          {EXAMPLES.map(x => (
-            <button key={x} onClick={() => { setText(x); setMany(null); }} dir="auto" className="rounded-full bg-white/15 px-3 py-1 text-sm transition hover:bg-white/25">{x}</button>
-          ))}
+      ) : null}
+        <div className="flex min-h-9 items-center justify-between gap-2">
+          <label htmlFor="capture" className="min-w-0 truncate text-sm font-semibold">{t.captureTitle}</label>
+          {target && <span className="min-w-0 flex-1 truncate text-end text-xs font-medium text-emerald-700 dark:text-emerald-400">{t.savingTo(target)}</span>}
+          <button type="button" onClick={toggleVoice} title={t.voiceLang} aria-label={`${t.voiceLang}: ${vLang === 'ar' ? 'العربية' : 'English'}`}
+            className="mut -me-2 flex h-9 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-medium transition hover:bg-slate-100 dark:hover:bg-slate-800">
+            <Icon name="mic" className="size-4" />{vLang === 'ar' ? 'عربي' : 'English'}
+          </button>
         </div>
-      )}
+        <form onSubmit={submit} className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Icon name="pen" className="mut pointer-events-none absolute start-3 top-3.5 size-5" />
+            <input id="capture" value={text} onChange={e => { setText(e.target.value); setMany(null); }} placeholder={t.capturePh} dir={text ? 'auto' : undefined} autoComplete="off" enterKeyHint="send"
+              className="ph h-12 w-full rounded-xl border-2 border-emerald-700 bg-white pe-3 ps-10 text-base outline-none transition focus:ring-4 focus:ring-emerald-600/25 dark:border-emerald-400 dark:bg-slate-950" />
+          </div>
+          <label title={t.receiptAdd} className={`mut grid size-12 shrink-0 place-items-center rounded-xl bg-slate-100 transition focus-within:ring-2 focus-within:ring-emerald-600 dark:bg-slate-800 ${scan == null ? 'cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700' : 'animate-pulse'}`}>
+            <Icon name="camera" />
+            <span className="sr-only">{scan == null ? t.receiptAdd : t.receiptReading(scan)}</span>
+            <input type="file" accept="image/*" className="sr-only" disabled={scan != null}
+              onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onReceipt(f); }} />
+          </label>
+          {typed && !listening ? (
+            <button disabled={busy} aria-label="Save" className="grid size-12 shrink-0 place-items-center rounded-xl bg-emerald-700 text-white transition hover:bg-emerald-800 disabled:opacity-40">
+              <Icon name="send" className="size-5 rtl:-scale-x-100" />
+            </button>
+          ) : (
+            <button type="button" onClick={mic} aria-label="Microphone"
+              className={`grid size-12 shrink-0 place-items-center rounded-xl text-white transition ${listening ? 'animate-pulse bg-rose-600' : 'bg-emerald-700 hover:bg-emerald-800'}`}>
+              <Icon name="mic" />
+            </button>
+          )}
+        </form>
+        <div aria-live="polite">
+          {scan != null && <p className="mut mt-2 text-xs"><span className="font-semibold">{t.receiptReading(scan)}</span> {t.receiptFirst}</p>}
+          {hint && <p className="mut mt-2 text-sm">{hint}</p>}
+        </div>
+        {examples && !many && !pending && !typed && scan == null && (
+          <div className="-mx-4 mt-2 flex items-center gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]">
+            <span className="mut shrink-0 text-sm">{t.tryThese}</span>
+            {EXAMPLES.map(x => (
+              <button key={x} onClick={() => { setText(x); setMany(null); }} dir="auto" className="shrink-0 rounded-full bg-slate-100 px-3 py-2 text-sm transition hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">{x}</button>
+            ))}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

@@ -96,7 +96,7 @@ const CAT_KW: [Category, string[]][] = [
   ['food', ['اكل', 'غدا', 'عشا', 'فطار', 'مطعم', 'قهوه', 'كافيه', 'طلبات', 'كشري', 'فول', 'شاورما', 'بيتزا', 'akl', '2akl', 'lunch', 'dinner', 'breakfast', 'restaurant', 'food', 'coffee', 'cafe', 'talabat', 'koshary', 'koshari', 'pizza', 'burger', 'shawerma']],
   ['transport', ['اوبر', 'كريم', 'تاكسي', 'مواصلات', 'بنزين', 'مترو', 'ميكروباص', 'توكتوك', 'uber', 'careem', 'taxi', 'transport', 'mwasalat', 'mowasalat', 'benzin', 'banzeen', 'fuel', 'metro', 'microbus', 'indrive', 'didi', 'swvl']],
   ['rent', ['ايجار', 'rent', 'egar', 'igar']],
-  ['bills', ['كهربا', 'مياه', 'غاز', 'انترنت', 'رصيد', 'كارت شحن', 'فاتوره', 'باقه', 'electricity', 'kahraba', 'water', 'internet', 'wifi', 'bill', 'recharge', 'phone', 'mobile', 'raseed', 'ro2ed']],
+  ['bills', ['كهربا', 'مياه', 'غاز', 'انترنت', 'رصيد', 'كارت شحن', 'فاتوره', 'فواتير', 'باقه', 'electricity', 'kahraba', 'water', 'internet', 'wifi', 'bill', 'recharge', 'phone', 'mobile', 'raseed', 'ro2ed']],
   ['health', ['دكتور', 'صيدليه', 'دوا', 'علاج', 'تحاليل', 'doctor', 'pharmacy', 'medicine', 'dawa', 'clinic', 'dentist']],
   ['shopping', ['هدوم', 'لبس', 'جزمه', 'شنطه', 'هديه', 'clothes', 'shopping', 'amazon', 'noon', 'shoes', 'gift', 'hdoom']],
   ['fun', ['سينما', 'خروج', 'نتفليكس', 'شاهد', 'جيم', 'cinema', 'movie', 'netflix', 'spotify', 'shahid', 'outing', 'game', 'gym']],

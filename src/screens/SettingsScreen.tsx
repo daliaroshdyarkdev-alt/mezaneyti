@@ -1,4 +1,4 @@
-﻿import type { Pocket, Settings } from '../types';
+import type { Pocket, Settings } from '../types';
 import type { T } from '../lib/i18n';
 import { pocketLabel } from '../lib/pockets';
 import { uid } from '../lib/store';
@@ -25,11 +25,11 @@ export function SettingsScreen({ s, t, set, onDeletePocket, onDemo, onClear }: P
       </Card>
 
       <Card className="grid gap-3">
-        <div>
+        <div id="pockets" className="scroll-mt-6">
           <Label>{t.pocketsTitle}</Label>
-          <p className="-mt-1 text-xs text-slate-500">{t.pocketsHint}</p>
+          <p className="-mt-1 text-xs mut">{t.pocketsHint}</p>
         </div>
-        <div className="grid grid-cols-[minmax(0,1fr)_7rem_2.5rem] gap-2 px-2 text-xs text-slate-500">
+        <div className="grid grid-cols-[minmax(0,1fr)_7rem_2.5rem] gap-2 px-2 text-xs mut">
           <span>{t.pocketName}</span><span>{t.pocketOpening}</span>
         </div>
         {s.pockets.map(p => {
@@ -43,21 +43,32 @@ export function SettingsScreen({ s, t, set, onDeletePocket, onDemo, onClear }: P
                   onChange={e => upd(p.id, { opening: Number(e.target.value) || 0 })} />
                 <button disabled={!other} aria-label={`${t.del} ${pocketLabel(p, t)}`}
                   onClick={() => other && confirm(t.confirmDelPocket(pocketLabel(p, t), pocketLabel(other, t))) && onDeletePocket(p.id)}
-                  className="grid size-10 place-items-center rounded-xl text-rose-600 transition hover:bg-rose-50 disabled:opacity-30 dark:text-rose-400 dark:hover:bg-rose-950">
+                  className="grid size-10 place-items-center rounded-xl text-rose-700 transition hover:bg-rose-50 disabled:opacity-30 dark:text-rose-400 dark:hover:bg-rose-950">
                   ✕
                 </button>
               </div>
-              <label className="grid gap-1 text-xs text-slate-500">{t.pocketDesc}
+              <label className="grid gap-1 text-xs mut">{t.pocketDesc}
                 <input className="inp text-sm" value={p.desc} placeholder={t.pocketDescPh} dir="auto"
                   onChange={e => upd(p.id, { desc: e.target.value })} />
+              </label>
+              <label className="mut grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-2 text-xs">{t.pocketLimit}
+                <input className="inp text-sm" type="number" inputMode="decimal" min="0" value={p.limit ?? ''} placeholder={t.pocketLimitPh}
+                  onChange={e => upd(p.id, { limit: Number(e.target.value) > 0 ? Number(e.target.value) : undefined })} />
               </label>
             </div>
           );
         })}
-        <button className="btn-ghost text-start text-emerald-700 dark:text-emerald-400"
-          onClick={() => set({ pockets: [...s.pockets, { id: uid(), name: t.newPocket, desc: '', opening: 0 }] })}>
-          + {t.addPocket}
-        </button>
+        <div>
+          <p className="mb-2 text-sm font-medium">{t.addPocket}</p>
+          <div className="flex flex-wrap gap-2">
+            {[...t.pocketIdeas.filter(([n]) => !s.pockets.some(p => p.name.trim() === n)), [t.newPocket, ''] as [string, string]].map(([name, desc]) => (
+              <button key={name} onClick={() => set({ pockets: [...s.pockets, { id: uid(), name, desc, opening: 0 }] })}
+                className="min-h-11 rounded-full bg-white px-4 text-sm font-medium text-emerald-800 ring-1 ring-emerald-300 transition hover:bg-emerald-50 dark:bg-emerald-950 dark:text-emerald-200 dark:ring-emerald-800">
+                + {name}
+              </button>
+            ))}
+          </div>
+        </div>
       </Card>
 
       <Card className="grid gap-3">
@@ -67,7 +78,7 @@ export function SettingsScreen({ s, t, set, onDeletePocket, onDemo, onClear }: P
       <Card className="grid gap-2">
         <Label>{t.data}</Label>
         <button className="btn-ghost text-start" onClick={() => confirm(t.confirmDemo) && onDemo()}>{t.resetDemo}</button>
-        <button className="btn-ghost text-start text-rose-600 dark:text-rose-400" onClick={() => confirm(t.confirmClear) && onClear()}>{t.clearAll}</button>
+        <button className="btn-ghost text-start text-rose-700 dark:text-rose-400" onClick={() => confirm(t.confirmClear) && onClear()}>{t.clearAll}</button>
       </Card>
     </div>
   );

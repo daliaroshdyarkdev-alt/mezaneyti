@@ -14,6 +14,7 @@ const PATHS = {
   mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
   send: 'M5 12h14M13 6l6 6-6 6',
   camera: 'M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM12 10.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
+  pen: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
   prev: 'M15 6l-6 6 6 6',
   next: 'M9 6l6 6-6 6',
 };
@@ -25,9 +26,9 @@ export const Icon = ({ name, className = 'size-5' }: { name: keyof typeof PATHS;
 
 export const Stat = ({ label, value, t, tone = '' }: { label: string; value: number; t: T; tone?: string }) => (
   <Card className="p-3">
-    <p className="text-xs text-slate-500 dark:text-slate-400">{label}</p>
+    <p className="text-xs mut">{label}</p>
     <p className={`mt-1 truncate font-semibold tabular-nums ${tone}`}><bdi>{num(value)}</bdi></p>
-    <p className="text-[11px] text-slate-400">{t.currency}</p>
+    <p className="text-[11px] mut">{t.currency}</p>
   </Card>
 );
 
@@ -37,14 +38,14 @@ const TYPE_ICON: Record<TxType, string> = { expense: '🧾', income: '💰', tra
 export interface PocketOpt { id: string; label: string }
 
 /** view = the pocket being looked at ('all' or an id): it decides the sign of a pocket transfer. */
-export function TxRow({ tx, t, lang, pockets, view, onClick }: { tx: Tx; t: T; lang: Lang; pockets: PocketOpt[]; view: string; onClick: () => void }) {
+export function TxRow({ tx, t, lang, pockets, view, showDate = true, onClick }: { tx: Tx; t: T; lang: Lang; pockets: PocketOpt[]; view: string; showDate?: boolean; onClick: () => void }) {
   const s = effect(tx, view);
   const labelOf = (id: string) => pockets.find(p => p.id === id)?.label ?? t.none;
   const transfer = tx.type === 'internal' && tx.toPocket;
   const label = transfer ? t.transfer(labelOf(tx.pocket), labelOf(tx.toPocket!)) : tx.type === 'expense' && tx.category ? t.cats[tx.category] : t.types[tx.type];
   const icon = tx.category && (tx.type === 'expense' || tx.type === 'income') ? CAT_ICON[tx.category] : TYPE_ICON[tx.type];
   const pocket = view === 'all' && !transfer && tx.pocket && pockets.length > 1 && labelOf(tx.pocket);
-  const sub = [pocket, tx.person, tx.method && t.methods[tx.method], shortDate(tx.date, lang), tx.receipt && '📎'].filter(Boolean).join(' · ');
+  const sub = [pocket, tx.person, tx.method && t.methods[tx.method], showDate && shortDate(tx.date, lang), tx.receipt && '📎'].filter(Boolean).join(' · ');
   return (
     <button onClick={onClick} className="flex w-full items-center gap-3 rounded-xl px-1 py-2.5 text-start transition hover:bg-slate-50 dark:hover:bg-slate-800/60">
       <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-lg dark:bg-slate-800">{icon}</span>
@@ -53,9 +54,9 @@ export function TxRow({ tx, t, lang, pockets, view, onClick }: { tx: Tx; t: T; l
           <span className="truncate font-medium">{label}</span>
           {tx.incomplete && <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">{t.needs}</span>}
         </span>
-        <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{sub}</span>
+        <span className="block truncate text-xs mut">{sub}</span>
       </span>
-      <span className={`shrink-0 font-semibold tabular-nums ${s > 0 ? 'text-emerald-600 dark:text-emerald-400' : s < 0 ? '' : 'text-slate-400'}`}>
+      <span className={`shrink-0 font-semibold tabular-nums ${s > 0 ? 'text-emerald-700 dark:text-emerald-400' : s < 0 ? '' : 'mut'}`}>
         <bdi>{tx.amount == null ? '—' : `${s > 0 ? '+' : s < 0 ? '−' : ''}${money(tx.amount, t)}`}</bdi>
       </span>
     </button>
@@ -67,7 +68,7 @@ export function Seg<V extends string>({ value, options, onChange }: { value: V; 
     <div className="grid grid-flow-col gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
       {options.map(([v, l]) => (
         <button key={v} onClick={() => onChange(v)} aria-pressed={value === v}
-          className={`rounded-lg px-3 py-2 text-sm font-medium transition ${value === v ? 'bg-white shadow-sm dark:bg-slate-700' : 'text-slate-500 dark:text-slate-400'}`}>
+          className={`rounded-lg px-3 py-2 text-sm font-medium transition ${value === v ? 'bg-white shadow-sm dark:bg-slate-700' : 'mut'}`}>
           {l}
         </button>
       ))}
@@ -82,7 +83,7 @@ export function PocketChips({ t, pockets, sel, onSel }: { t: T; pockets: { id: s
     <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label={t.pocketsTitle}>
       {[{ id: 'all', label: t.all }, ...pockets].map(p => (
         <button key={p.id} role="tab" aria-selected={sel === p.id} onClick={() => onSel(p.id)}
-          className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition ${sel === p.id ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:ring-emerald-500 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800'}`}>
+          className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition ${sel === p.id ? 'bg-emerald-700 text-white shadow-sm' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:ring-emerald-500 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800'}`}>
           {p.label}
         </button>
       ))}
@@ -90,4 +91,4 @@ export function PocketChips({ t, pockets, sel, onSel }: { t: T; pockets: { id: s
   );
 }
 
-export const Label = ({ children }: { children: ReactNode }) => <p className="mb-2 text-sm font-medium text-slate-500 dark:text-slate-400">{children}</p>;
+export const Label = ({ children }: { children: ReactNode }) => <p className="mb-2 text-sm font-medium mut">{children}</p>;

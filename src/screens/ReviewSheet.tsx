@@ -48,8 +48,8 @@ export function ReviewSheet({ tx, t, pockets, scanned, onSave, onDelete, onClose
         className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 dark:bg-slate-900 sm:rounded-3xl">
         <h2 className="text-lg font-bold">{scanned ? t.receiptTitle : t.review}</h2>
         {scanned
-          ? <p className={`mt-1 text-sm ${scanned.sure ? 'text-slate-500' : 'font-medium text-amber-700 dark:text-amber-400'}`}>{scanned.sure ? t.receiptSure : tx.amount ? t.receiptUnsure : t.receiptNoTotal}</p>
-          : <p className="mt-1 text-sm text-slate-500">{tx.receipt ? '' : `${t.youWrote}: `}<span dir="auto">“{tx.text}”</span></p>}
+          ? <p className={`mt-1 text-sm ${scanned.sure ? 'mut' : 'font-medium text-amber-700 dark:text-amber-400'}`}>{scanned.sure ? t.receiptSure : tx.amount ? t.receiptUnsure : t.receiptNoTotal}</p>
+          : <p className="mt-1 text-sm mut">{tx.receipt ? '' : `${t.youWrote}: `}<span dir="auto">“{tx.text}”</span></p>}
         {tx.receipt && <Photo id={tx.id} blob={scanned?.photo} t={t} />}
 
         <form className="mt-4 grid gap-3" onSubmit={e => { e.preventDefault(); onSave({ ...f, person: f.person?.trim() || null }); }}>
@@ -109,7 +109,7 @@ export function ReviewSheet({ tx, t, pockets, scanned, onSave, onDelete, onClose
           <div className="mt-2 flex gap-2">
             <button className="btn-primary flex-1">{t.save}</button>
             <button type="button" onClick={onClose} className="btn-ghost">{t.cancel}</button>
-            {!scanned && <button type="button" onClick={() => onDelete(tx.id)} className="btn-ghost text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950">{t.del}</button>}
+            {!scanned && <button type="button" onClick={() => onDelete(tx.id)} className="btn-ghost text-rose-700 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950">{t.del}</button>}
           </div>
         </form>
       </div>

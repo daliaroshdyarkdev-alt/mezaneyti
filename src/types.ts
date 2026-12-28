@@ -24,6 +24,8 @@ export interface Pocket {
   /** Short description ("groceries, bills, rent") used to route entries to this pocket. */
   desc: string;
   opening: number;
+  /** Monthly spending limit; no limit when missing. */
+  limit?: number;
 }
 
 export interface Tx extends Draft {

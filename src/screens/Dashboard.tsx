@@ -1,90 +1,103 @@
-import { useState } from 'react';
 import type { Settings, Tx } from '../types';
 import { balance, debts, monthStart, periodTotals } from '../lib/finance';
 import { money, num, type T } from '../lib/i18n';
 import { QuickCapture } from '../components/QuickCapture';
-import { Card, Icon, PocketChips, Stat, TxRow, type PocketOpt } from '../components/ui';
+import { PocketCards, type PocketCard } from '../components/PocketCards';
+import { Card, Icon, TxRow } from '../components/ui';
 
 interface Props {
   s: Settings;
   t: T;
   txs: Tx[];
   opening: number;
-  pockets: PocketOpt[];
+  pockets: PocketCard[];
   sel: string;
   onSel: (id: string) => void;
-  capture: Omit<Parameters<typeof QuickCapture>[0], 't' | 'lang' | 'target' | 'pockets'>;
+  capture: Omit<Parameters<typeof QuickCapture>[0], 't' | 'target' | 'pockets' | 'examples'>;
   onOpen: (tx: Tx) => void;
   onSettings: () => void;
+  onPockets: () => void;
   onMove: () => void;
+  onHistory: (needs?: boolean) => void;
 }
 
-export function Dashboard({ s, t, txs, opening, pockets, sel, onSel, capture, onOpen, onSettings, onMove }: Props) {
-  const [all, setAll] = useState(false);
-  const sorted = [...txs].sort((a, b) => b.date.localeCompare(a.date));
-  const shown = all ? sorted : sorted.slice(0, 6);
-  const bal = balance(txs, opening, sel);
+const RECENT = 5;
+
+export function Dashboard({ s, t, txs, opening, pockets, sel, onSel, capture, onOpen, onSettings, onPockets, onMove, onHistory }: Props) {
+  const recent = [...txs].sort((a, b) => b.date.localeCompare(a.date)).slice(0, RECENT);
+  const now = new Date();
   const m = periodTotals(txs, monthStart());
+  const today = periodTotals(txs, new Date(now.getFullYear(), now.getMonth(), now.getDate()), new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, -1)).spending;
   const d = debts(txs);
-  const multi = pockets.length > 1;
-  const labelOf = (id: string) => pockets.find(p => p.id === id)?.label ?? '';
+  const needs = txs.filter(x => x.incomplete).length;
+  const target = sel === 'all' ? undefined : pockets.find(p => p.id === sel)?.label;
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
+    <div className="grid grid-cols-1 gap-4 pb-40 md:grid-cols-2 md:items-start md:pb-0">
       <div className="grid grid-cols-1 gap-4">
         <header className="flex items-start justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">{t.appName}</p>
-            <h1 className="text-2xl font-bold">{t.hi(s.name)}</h1>
+            <h1 className="truncate text-xl font-bold">{t.hi(s.name)}</h1>
           </div>
           <button onClick={onSettings} aria-label={t.nav.settings} title={t.nav.settings}
-            className="grid size-10 place-items-center rounded-xl bg-white text-slate-600 shadow-sm ring-1 ring-slate-200 transition hover:text-emerald-700 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800">
+            className="grid size-11 shrink-0 place-items-center rounded-xl bg-white text-slate-600 shadow-sm ring-1 ring-slate-200 transition hover:text-emerald-700 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800">
             <Icon name="gear" />
           </button>
         </header>
 
-        <PocketChips t={t} pockets={pockets} sel={sel} onSel={onSel} />
-
-        <QuickCapture t={t} lang={s.lang} pockets={pockets} target={multi && sel !== 'all' ? labelOf(sel) : undefined} {...capture} />
-
         <Card>
-          <p className="text-sm text-slate-500 dark:text-slate-400">{t.balance}{multi && sel !== 'all' && ` · ${labelOf(sel)}`}</p>
-          <p className="mt-1 text-3xl font-bold tabular-nums"><bdi>{money(bal, t)}</bdi></p>
+          <div className="flex min-h-8 items-center justify-between gap-2">
+            <p className="mut min-w-0 truncate text-sm">{t.balance}{target && ` · ${target}`}</p>
+            {target && (
+              <button onClick={() => onSel('all')} className="link -my-1.5 shrink-0 px-1 py-2 text-sm">{t.allPockets}</button>
+            )}
+          </div>
+          <p data-balance className="text-3xl font-bold tabular-nums"><bdi>{money(balance(txs, opening, sel), t)}</bdi></p>
+          <p className="mut mt-1 text-sm">{t.spentToday(money(today, t))}</p>
           {(d.owe > 0 || d.owed > 0) && (
-            <div className="mt-3 flex gap-4 text-sm">
-              {d.owe > 0 && <span className="text-rose-600 dark:text-rose-400">{t.owe}: <bdi>{num(d.owe)}</bdi></span>}
-              {d.owed > 0 && <span className="text-emerald-600 dark:text-emerald-400">{t.owed}: <bdi>{num(d.owed)}</bdi></span>}
+            <div className="mt-2 flex flex-wrap gap-x-4 text-sm">
+              {d.owe > 0 && <span className="text-rose-700 dark:text-rose-300">{t.owe}: <bdi>{num(d.owe)}</bdi></span>}
+              {d.owed > 0 && <span className="text-emerald-700 dark:text-emerald-400">{t.owed}: <bdi>{num(d.owed)}</bdi></span>}
             </div>
           )}
-          {multi && (
-            <button onClick={onMove} className="btn-ghost -mx-2 mt-2 px-2 text-start text-sm text-emerald-700 dark:text-emerald-400">⇄ {t.moveMoney}</button>
-          )}
+          <div className="mt-3 border-t border-slate-200 pt-3 dark:border-slate-800">
+            <p className="mut mb-1.5 text-xs">{t.thisMonth}</p>
+            <dl className="grid grid-cols-3 gap-2">
+              {([[t.income, m.income, 'text-emerald-700 dark:text-emerald-400'], [t.spending, m.spending, ''], [t.remaining, m.remaining, m.remaining < 0 ? 'text-rose-700 dark:text-rose-300' : '']] as const).map(([label, v, tone]) => (
+                <div key={label} className="min-w-0">
+                  <dt className="mut text-xs">{label}</dt>
+                  <dd className={`truncate font-semibold tabular-nums ${tone}`}><bdi>{num(v)}</bdi></dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         </Card>
 
-        <div>
-          <p className="mb-2 text-sm font-medium text-slate-500 dark:text-slate-400">{t.thisMonth}</p>
-          <div className="grid grid-cols-3 gap-3">
-            <Stat label={t.income} value={m.income} t={t} tone="text-emerald-600 dark:text-emerald-400" />
-            <Stat label={t.spending} value={m.spending} t={t} />
-            <Stat label={t.remaining} value={m.remaining} t={t} tone={m.remaining < 0 ? 'text-rose-600' : ''} />
-          </div>
-        </div>
+        <QuickCapture t={t} pockets={pockets} target={target} examples={txs.length < 4} {...capture} />
+
+        <PocketCards t={t} pockets={pockets} sel={sel} onSel={onSel} onManage={onPockets} onMove={onMove} />
       </div>
 
-      <Card className="md:mt-12">
-        <h2 className="mb-1 font-semibold">{t.recent}</h2>
-        {sorted.length === 0 && <p className="py-6 text-center text-sm text-slate-500">{t.empty}</p>}
-        <div className="divide-y divide-slate-100 dark:divide-slate-800">
-          {shown.map(tx => (
-            <TxRow key={tx.id} tx={tx} t={t} lang={s.lang} pockets={pockets} view={sel} onClick={() => onOpen(tx)} />
-          ))}
-        </div>
-        {sorted.length > 6 && (
-          <button onClick={() => setAll(!all)} className="btn-ghost mt-1 w-full text-sm text-emerald-700 dark:text-emerald-400">
-            {all ? t.showLess : t.showAll}
+      <div className="grid grid-cols-1 gap-4 md:mt-16">
+        {needs > 0 && (
+          <button onClick={() => onHistory(true)}
+            className="flex min-h-11 items-center justify-between gap-2 rounded-2xl bg-amber-100 px-4 py-2.5 text-start text-sm font-medium text-amber-900 transition hover:bg-amber-200 dark:bg-amber-950 dark:text-amber-200 dark:hover:bg-amber-900">
+            {t.needsCount(needs)}
+            <Icon name="next" className="size-4 rtl:-scale-x-100" />
           </button>
         )}
-      </Card>
+        <Card>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-semibold">{t.recent}</h2>
+            {txs.length > 0 && <button onClick={() => onHistory()} className="link -my-1 -me-2 px-2 py-2.5 text-sm">{t.showAll}</button>}
+          </div>
+          {txs.length === 0 && <p className="mut py-6 text-center text-sm">{t.empty}</p>}
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            {recent.map(tx => <TxRow key={tx.id} tx={tx} t={t} lang={s.lang} pockets={pockets} view={sel} onClick={() => onOpen(tx)} />)}
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }
