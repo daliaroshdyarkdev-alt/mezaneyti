@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Lang, Tx } from '../types';
 import { missingFields } from '../lib/finance';
 import { EXAMPLES, num, question, type T } from '../lib/i18n';
@@ -20,11 +20,13 @@ interface Props {
   onAnswer: (tx: Tx, answer: string) => Promise<Tx>;
   onLater: () => void;
   onEdit: (tx: Tx) => void;
+  /** What a home-screen shortcut or widget asked for, once: start listening or typing. */
+  takeStart: () => string | null;
   onReceipt: (file: File) => void;
   scan: number | null; // % read of the receipt being scanned, null when idle
 }
 
-export function QuickCapture({ t, target, examples, pockets, onPickPocket, onCapture, find, onAnswer, onLater, onEdit, onReceipt, scan }: Props) {
+export function QuickCapture({ t, target, examples, pockets, onPickPocket, onCapture, find, onAnswer, onLater, onEdit, takeStart, onReceipt, scan }: Props) {
   const [text, setText] = useState('');
   const [ans, setAns] = useState('');
   // Entries still missing something, asked about one at a time.
@@ -36,6 +38,7 @@ export function QuickCapture({ t, target, examples, pockets, onPickPocket, onCap
   const [listening, setListening] = useState(false);
   const [hint, setHint] = useState('');
   const rec = useRef<any>(null);
+  const input = useRef<HTMLInputElement>(null);
   // Voice language is separate from the UI language: most users speak Egyptian Arabic even with an English UI.
   const [vLang, setVLang] = useState<Lang>(() => (localStorage.getItem(VKEY) as Lang) || 'ar');
   const toggleVoice = () => {
@@ -99,6 +102,12 @@ export function QuickCapture({ t, target, examples, pockets, onPickPocket, onCap
     try { r.start(); } catch { rec.current = null; setListening(false); setHint(t.micErr.unsupported); }
   };
 
+  useEffect(() => {
+    const start = takeStart();
+    if (start === 'voice') mic();
+    if (start === 'type') input.current?.focus();
+  }, []);
+
   const typed = !!text.trim();
 
   // On phones this is docked above the tab bar, within thumb reach; on wide screens it is a normal card.
@@ -157,7 +166,7 @@ export function QuickCapture({ t, target, examples, pockets, onPickPocket, onCap
         <form onSubmit={submit} className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
             <Icon name="pen" className="mut pointer-events-none absolute start-3 top-3.5 size-5" />
-            <input id="capture" value={text} onChange={e => { setText(e.target.value); setMany(null); }} placeholder={t.capturePh} dir={text ? 'auto' : undefined} autoComplete="off" enterKeyHint="send"
+            <input id="capture" ref={input} value={text} onChange={e => { setText(e.target.value); setMany(null); }} placeholder={t.capturePh} dir={text ? 'auto' : undefined} autoComplete="off" enterKeyHint="send"
               className="ph h-12 w-full rounded-xl border-2 border-emerald-700 bg-white pe-3 ps-10 text-base outline-none transition focus:ring-4 focus:ring-emerald-600/25 dark:border-emerald-400 dark:bg-slate-950" />
           </div>
           <label title={t.receiptAdd} className={`mut grid size-12 shrink-0 place-items-center rounded-xl bg-slate-100 transition focus-within:ring-2 focus-within:ring-emerald-600 dark:bg-slate-800 ${scan == null ? 'cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700' : 'animate-pulse'}`}>

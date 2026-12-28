@@ -5,7 +5,7 @@ import { prunePhotos, putPhoto } from './lib/photos';
 import { parseReceipt } from './lib/receipt';
 import { balance, inPocket, missingFields, monthStart, periodTotals } from './lib/finance';
 import { mergeAnswer } from './lib/parser';
-import { dict, money, num, savedMsg } from './lib/i18n';
+import { dict, money, savedMsg, show } from './lib/i18n';
 import { shareContext } from './lib/split';
 import { DEFAULT_POCKETS, choosePocket, detectPocket, detectTransfer, guessByDesc, pocketLabel } from './lib/pockets';
 import { assistant } from './services/assistant';
@@ -18,6 +18,11 @@ import { ReviewSheet } from './screens/ReviewSheet';
 import { Reports } from './screens/Reports';
 import { SettingsScreen } from './screens/SettingsScreen';
 
+/** `?do=voice` or `?do=type`: opened from an app shortcut now, or from a home-screen widget later. */
+let start = new URLSearchParams(location.search).get('do');
+if (start) history.replaceState(null, '', location.pathname);
+const takeStart = () => { const s = start; start = null; return s; };
+
 type Tab = 'home' | 'history' | 'reports' | 'settings';
 
 export default function App() {
@@ -25,13 +30,15 @@ export default function App() {
   const latest = useRef(state);
   latest.current = state;
   const { settings: s, txs } = state;
-  const t = dict[s.lang];
+  const t = s.hide ? { ...dict[s.lang], hide: true } : dict[s.lang]; // `hide` turns amounts on screen into dots
   const [tab, setTab] = useState<Tab>('home');
   const [needs, setNeeds] = useState(false); // open the history on entries that need details
   const [anchor, setAnchor] = useState(''); // part of the next screen to scroll to
   const go = (k: Tab, at = '') => { setTab(k); setAnchor(at); };
   const [pocket, setPocket] = useState('all');
   const [editing, setEditing] = useState<Tx | null>(null);
+  const [rest, setRest] = useState<string[]>([]); // entries to finish after the one being edited
+  const open = (tx: Tx, after: string[] = []) => { setEditing(tx); setRest(after); };
   const [moving, setMoving] = useState(false);
   const [scan, setScan] = useState<number | null>(null);
   const [draft, setDraft] = useState<{ tx: Tx; photo: Blob; sure: boolean } | null>(null);
@@ -86,6 +93,7 @@ export default function App() {
     latest.current = { ...latest.current, txs: next };
     setState(st => ({ ...st, txs: next }));
     setToast({ msg, undo: prev });
+    try { navigator.vibrate?.(12); } catch { /* not supported */ }
   };
 
   /** One entry per part of the sentence, saved together so a single Undo removes them all. */
@@ -99,7 +107,7 @@ export default function App() {
         ? { ...makeTx(text, { ...d, type: 'internal', category: null, person: null }, now, move.from), toPocket: move.to }
         : makeTx(text, d, now, choosePocket(text, d.category, s.pockets, sel));
     });
-    const list = made.map(x => `${x.type === 'expense' && x.category ? t.cats[x.category] : t.types[x.type]} ${x.amount == null ? t.none : num(x.amount)}`).join(' + ');
+    const list = made.map(x => `${x.type === 'expense' && x.category ? t.cats[x.category] : t.types[x.type]} ${x.amount == null ? t.none : show(x.amount, t)}`).join(' + ');
     commit([...made, ...latest.current.txs], made.length > 1 ? t.manySaved(made.length, list) : savedText(made[0]));
     return made;
   };
@@ -137,7 +145,7 @@ export default function App() {
   };
 
   const moveMoney = (from: string, to: string, amount: number) => {
-    const text = `${t.transfer(labelOf(from), labelOf(to))}: ${money(amount, t)}`;
+    const text = `${t.transfer(labelOf(from), labelOf(to))}: ${money(amount, dict[s.lang])}`; // saved, so never hidden
     const tx: Tx = { ...makeTx(text, { type: 'internal', amount, category: null, method: null, person: null }, new Date(), from), toPocket: to };
     commit([tx, ...latest.current.txs], savedText(tx));
     setMoving(false);
@@ -162,16 +170,24 @@ export default function App() {
     return n;
   };
 
+  /** Go on to the next entry that still needs details, if the user is working through them. */
+  const waiting = rest.filter(id => txs.some(x => x.id === id && x.incomplete));
+  const openNext = () => {
+    const next = latest.current.txs.find(x => x.id === waiting[0]);
+    if (next) open(next, waiting.slice(1));
+    else setEditing(null);
+  };
+
   const save = (n: Tx) => {
     const toPocket = n.type === 'internal' && n.toPocket !== n.pocket ? n.toPocket : undefined;
     const fixed = { ...n, toPocket, incomplete: missingFields(n).length > 0 };
     commit(latest.current.txs.map(x => (x.id === n.id ? fixed : x)), t.updated);
-    setEditing(null);
+    openNext();
   };
 
   const remove = (id: string) => {
     commit(latest.current.txs.filter(x => x.id !== id), t.deleted);
-    setEditing(null);
+    if (editing) openNext();
   };
 
   const deletePocket = (id: string) => {
@@ -212,14 +228,14 @@ export default function App() {
       <main className="mx-auto max-w-md px-4 pb-28 pt-6 md:max-w-4xl">
         {tab === 'home' && (
           <Dashboard s={s} t={t} txs={viewTxs} opening={opening} pockets={cards} sel={sel} onSel={setPocket}
-            onOpen={setEditing} onSettings={() => go('settings')} onPockets={() => go('settings', 'pockets')} onHistory={(n = false) => { setNeeds(n); go('history'); }} onMove={() => setMoving(true)}
-            capture={{ find: id => txs.find(x => x.id === id), onReceipt: receipt, scan, onCapture: capture, onAnswer: answer, onPickPocket: pickPocket, onLater: () => setToast({ msg: t.savedLater }), onEdit: tx => setEditing(latest.current.txs.find(x => x.id === tx.id) ?? tx) }} />
+            onOpen={open} onSettings={() => go('settings')} onDelete={remove} onHide={hide => setSettings({ hide })} onPockets={() => go('settings', 'pockets')} onHistory={(n = false) => { setNeeds(n); go('history'); }} onMove={() => setMoving(true)}
+            capture={{ takeStart, find: id => txs.find(x => x.id === id), onReceipt: receipt, scan, onCapture: capture, onAnswer: answer, onPickPocket: pickPocket, onLater: () => setToast({ msg: t.savedLater }), onEdit: tx => open(latest.current.txs.find(x => x.id === tx.id) ?? tx) }} />
         )}
         {tab === 'history' && (
-          <History t={t} lang={s.lang} txs={viewTxs} pockets={pockets} sel={sel} startNeeds={needs} onSel={setPocket} onOpen={setEditing} onBack={() => go('home')} />
+          <History t={t} lang={s.lang} txs={viewTxs} pockets={pockets} sel={sel} startNeeds={needs} onSel={setPocket} onOpen={open} onDelete={remove} onHide={hide => setSettings({ hide })} onBack={() => go('home')} />
         )}
         {tab === 'reports' && (
-          <Reports t={t} lang={s.lang} name={s.name} txs={viewTxs} pockets={pockets} balances={balances} sel={sel} onSel={setPocket} onOpen={setEditing} />
+          <Reports t={t} lang={s.lang} name={s.name} txs={viewTxs} pockets={pockets} balances={balances} sel={sel} onSel={setPocket} onOpen={open} onHide={hide => setSettings({ hide })} />
         )}
         {tab === 'settings' && (
           <SettingsScreen s={s} t={t} set={setSettings} onDeletePocket={deletePocket} onDemo={loadDemo} onClear={() => commit([], t.deleted)} />
@@ -242,11 +258,11 @@ export default function App() {
       </nav>
 
       {editing && (
-        <ReviewSheet key={editing.id} tx={editing} t={t} pockets={pockets} onSave={save} onDelete={remove} onClose={() => setEditing(null)} />
+        <ReviewSheet key={editing.id} tx={editing} t={t} lang={s.lang} pockets={pockets} left={waiting.length} onSave={save} onDelete={remove} onClose={() => setEditing(null)} />
       )}
 
       {draft && !editing && !moving && (
-        <ReviewSheet key={draft.tx.id} tx={draft.tx} t={t} pockets={pockets} scanned={draft} onSave={n => saveReceipt(n, draft.photo)} onDelete={() => {}} onClose={() => setDraft(null)} />
+        <ReviewSheet key={draft.tx.id} tx={draft.tx} t={t} lang={s.lang} pockets={pockets} scanned={draft} onSave={n => saveReceipt(n, draft.photo)} onDelete={() => {}} onClose={() => setDraft(null)} />
       )}
 
       {moving && pockets.length > 1 && (

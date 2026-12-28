@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { num, type T } from '../lib/i18n';
+import { show, type T } from '../lib/i18n';
 import type { PocketOpt } from '../components/ui';
 import { Field } from './ReviewSheet';
 
@@ -14,7 +14,7 @@ export function MoveSheet({ t, pockets, balances, from: initial, onMove, onClose
   const [to, setTo] = useState(pockets.find(p => p.id !== initial)!.id);
   const [amount, setAmount] = useState('');
   const n = Math.round(Number(amount) * 100) / 100;
-  const options = pockets.map(p => <option key={p.id} value={p.id}>{p.label} ({num(balances[p.id])} {t.currency})</option>);
+  const options = pockets.map(p => <option key={p.id} value={p.id}>{p.label} ({show(balances[p.id], t)} {t.currency})</option>);
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-slate-950/50 sm:items-center" onClick={onClose}>

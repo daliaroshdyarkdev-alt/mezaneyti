@@ -1,4 +1,4 @@
-import { money, num, type T } from '../lib/i18n';
+import { money, show, type T } from '../lib/i18n';
 
 export interface PocketCard {
   id: string;
@@ -42,10 +42,10 @@ export function PocketCards({ t, pockets, sel, onSel, onManage, onMove }: Props)
                   <span className="my-1.5 block h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700" aria-hidden>
                     <span className={`block h-full rounded-full ${used > 1 ? 'bg-rose-600 dark:bg-rose-400' : used >= 0.8 ? 'bg-amber-500' : 'bg-emerald-600 dark:bg-emerald-400'}`} style={{ width: `${Math.min(used, 1) * 100}%` }} />
                   </span>
-                  <span className="mut block text-xs">{t.spentOf(num(p.spent), num(p.limit))}</span>
-                  {used > 1 && <span className="block text-xs font-medium text-rose-700 dark:text-rose-300">{t.overLimit(num(Math.round((p.spent - p.limit) * 100) / 100))}</span>}
+                  <span className="mut block text-xs">{t.spentOf(show(p.spent, t), show(p.limit, t))}</span>
+                  {used > 1 && <span className="block text-xs font-medium text-rose-700 dark:text-rose-300">{t.overLimit(show(Math.round((p.spent - p.limit) * 100) / 100, t))}</span>}
                 </>
-              ) : <span className="mut mt-0.5 block text-xs">{t.spentMonth(num(p.spent))}</span>}
+              ) : <span className="mut mt-0.5 block text-xs">{t.spentMonth(show(p.spent, t))}</span>}
             </button>
           );
         })}

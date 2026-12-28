@@ -52,6 +52,15 @@ const en = {
   empty: 'Nothing yet — your first entry is one sentence away.',
   showAll: 'Show all',
   allPockets: 'All pockets',
+  hide: false as boolean, // set by the app while amounts are hidden
+  hideAmounts: 'Hide amounts',
+  showAmounts: 'Show amounts',
+  more: 'More',
+  saveNext: 'Save and next',
+  leftCount: (n: number) => `${n} more to go`,
+  kinds: { all: 'All', out: 'Spending', in: 'Income', other: 'Other' },
+  filterKind: 'Show',
+  swipeHint: 'Tip: swipe an entry sideways to edit or delete it.',
   spentToday: (v: string) => `Spent today: ${v}`,
   spentDay: (v: string) => `Spent ${v}`,
   spentMonth: (v: string) => `Spent ${v} this month`,
@@ -207,6 +216,15 @@ const ar: Dict = {
   empty: 'لسه مفيش حاجة — أول معاملة على بُعد جملة.',
   showAll: 'عرض الكل',
   allPockets: 'كل الجيوب',
+  hide: false,
+  hideAmounts: 'إخفاء المبالغ',
+  showAmounts: 'إظهار المبالغ',
+  more: 'المزيد',
+  saveNext: 'احفظ واللي بعدها',
+  leftCount: n => `فاضل ${n}`,
+  kinds: { all: 'الكل', out: 'مصاريف', in: 'دخل', other: 'غير كده' },
+  filterKind: 'اعرض',
+  swipeHint: 'اسحب المعاملة على جنب عشان تعدّلها أو تمسحها.',
   spentToday: v => `صرفت النهارده: ${v}`,
   spentDay: v => `صرفت ${v}`,
   spentMonth: v => `صرفت ${v} الشهر ده`,
@@ -323,8 +341,11 @@ export const savedMsg = (tx: Tx, t: T) =>
   tx.incomplete ? t.savedPartial
     : tx.type === 'expense' || tx.type === 'income' || tx.type === 'borrow' || tx.type === 'internal' ? t.saved[tx.type] : t.saved.other;
 
+const HIDDEN = '••••';
+/** A number for the screen, or dots while amounts are hidden (`t.hide`). Exports use `num` or an unhidden `t`. */
+export const show = (n: number, t: T) => (t.hide ? HIDDEN : num(n));
 export const num = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
-export const money = (n: number, t: T) => `${n < 0 ? '-' : ''}${num(Math.abs(n))} ${t.currency}`;
+export const money = (n: number, t: T) => (t.hide ? `${HIDDEN} ${t.currency}` : `${n < 0 ? '-' : ''}${num(Math.abs(n))} ${t.currency}`);
 export const shortDate = (iso: string, lang: Lang, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) =>
   new Date(iso).toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', opts);
 

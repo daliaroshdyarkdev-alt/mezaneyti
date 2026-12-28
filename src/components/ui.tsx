@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Category, Lang, Tx, TxType } from '../types';
 import { effect } from '../lib/finance';
-import { money, num, shortDate, type T } from '../lib/i18n';
+import { money, shortDate, show, type T } from '../lib/i18n';
 
 export const Card = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
   <div className={`rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800 ${className}`}>{children}</div>
@@ -15,6 +15,8 @@ const PATHS = {
   send: 'M5 12h14M13 6l6 6-6 6',
   camera: 'M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM12 10.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
   pen: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
+  eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  eyeOff: 'M3 3l18 18M10 5.2A10 10 0 0 1 12 5c6.500 0 10 7 10 7a17 17 0 0 1-3 3.800M6.500 6.600A17 17 0 0 0 2 12s3.500 7 10 7a9.800 9.800 0 0 0 5-1.400M9.900 9.900a3 3 0 0 0 4.200 4.200',
   prev: 'M15 6l-6 6 6 6',
   next: 'M9 6l6 6-6 6',
 };
@@ -24,15 +26,23 @@ export const Icon = ({ name, className = 'size-5' }: { name: keyof typeof PATHS;
   </svg>
 );
 
+/** Hides or shows every amount on screen, for using the app around other people. */
+export const EyeButton = ({ t, onHide }: { t: T; onHide: (hide: boolean) => void }) => (
+  <button onClick={() => onHide(!t.hide)} aria-pressed={t.hide} aria-label={t.hideAmounts} title={t.hide ? t.showAmounts : t.hideAmounts}
+    className="mut grid size-11 shrink-0 place-items-center rounded-xl transition hover:bg-slate-200 dark:hover:bg-slate-800">
+    <Icon name={t.hide ? 'eyeOff' : 'eye'} />
+  </button>
+);
+
 export const Stat = ({ label, value, t, tone = '' }: { label: string; value: number; t: T; tone?: string }) => (
   <Card className="p-3">
     <p className="text-xs mut">{label}</p>
-    <p className={`mt-1 truncate font-semibold tabular-nums ${tone}`}><bdi>{num(value)}</bdi></p>
+    <p className={`mt-1 truncate font-semibold tabular-nums ${tone}`}><bdi>{show(value, t)}</bdi></p>
     <p className="text-[11px] mut">{t.currency}</p>
   </Card>
 );
 
-const CAT_ICON: Record<Category, string> = { groceries: '🥬', food: '🍔', transport: '🚕', bills: '💡', rent: '🏠', health: '💊', shopping: '🛍️', fun: '🎬', education: '📚', family: '👨‍👩‍👧', salary: '💼', other: '🧾' };
+export const CAT_ICON: Record<Category, string> = { groceries: '🥬', food: '🍔', transport: '🚕', bills: '💡', rent: '🏠', health: '💊', shopping: '🛍️', fun: '🎬', education: '📚', family: '👨‍👩‍👧', salary: '💼', other: '🧾' };
 const TYPE_ICON: Record<TxType, string> = { expense: '🧾', income: '💰', transfer_out: '📤', internal: '🔁', borrow: '🤝', lend: '🤝', repay_out: '↩️', repay_in: '↪️' };
 
 export interface PocketOpt { id: string; label: string }

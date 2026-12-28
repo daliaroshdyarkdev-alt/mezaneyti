@@ -43,6 +43,7 @@ export interface Settings {
   lang: Lang;
   theme: 'light' | 'dark';
   name: string;
+  hide?: boolean; // amounts hidden on screen
   pockets: Pocket[];
   onboarded: boolean;
 }

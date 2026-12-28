@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import type { Settings, Tx } from '../types';
 import { balance, debts, monthStart, periodTotals } from '../lib/finance';
-import { money, num, type T } from '../lib/i18n';
+import { money, show, type T } from '../lib/i18n';
 import { QuickCapture } from '../components/QuickCapture';
 import { PocketCards, type PocketCard } from '../components/PocketCards';
-import { Card, Icon, TxRow } from '../components/ui';
+import { SwipeRow } from '../components/SwipeRow';
+import { Card, EyeButton, Icon, TxRow } from '../components/ui';
 
 interface Props {
   s: Settings;
@@ -15,6 +17,8 @@ interface Props {
   onSel: (id: string) => void;
   capture: Omit<Parameters<typeof QuickCapture>[0], 't' | 'target' | 'pockets' | 'examples'>;
   onOpen: (tx: Tx) => void;
+  onDelete: (id: string) => void;
+  onHide: (hide: boolean) => void;
   onSettings: () => void;
   onPockets: () => void;
   onMove: () => void;
@@ -23,7 +27,8 @@ interface Props {
 
 const RECENT = 5;
 
-export function Dashboard({ s, t, txs, opening, pockets, sel, onSel, capture, onOpen, onSettings, onPockets, onMove, onHistory }: Props) {
+export function Dashboard({ s, t, txs, opening, pockets, sel, onSel, capture, onOpen, onDelete, onHide, onSettings, onPockets, onMove, onHistory }: Props) {
+  const [swiped, setSwiped] = useState('');
   const recent = [...txs].sort((a, b) => b.date.localeCompare(a.date)).slice(0, RECENT);
   const now = new Date();
   const m = periodTotals(txs, monthStart());
@@ -47,18 +52,19 @@ export function Dashboard({ s, t, txs, opening, pockets, sel, onSel, capture, on
         </header>
 
         <Card>
-          <div className="flex min-h-8 items-center justify-between gap-2">
-            <p className="mut min-w-0 truncate text-sm">{t.balance}{target && ` · ${target}`}</p>
+          <div className="-me-2 -mt-2 flex min-h-11 items-center gap-1">
+            <p className="mut min-w-0 flex-1 truncate text-sm">{t.balance}{target && ` · ${target}`}</p>
             {target && (
               <button onClick={() => onSel('all')} className="link -my-1.5 shrink-0 px-1 py-2 text-sm">{t.allPockets}</button>
             )}
+            <EyeButton t={t} onHide={onHide} />
           </div>
           <p data-balance className="text-3xl font-bold tabular-nums"><bdi>{money(balance(txs, opening, sel), t)}</bdi></p>
           <p className="mut mt-1 text-sm">{t.spentToday(money(today, t))}</p>
           {(d.owe > 0 || d.owed > 0) && (
             <div className="mt-2 flex flex-wrap gap-x-4 text-sm">
-              {d.owe > 0 && <span className="text-rose-700 dark:text-rose-300">{t.owe}: <bdi>{num(d.owe)}</bdi></span>}
-              {d.owed > 0 && <span className="text-emerald-700 dark:text-emerald-400">{t.owed}: <bdi>{num(d.owed)}</bdi></span>}
+              {d.owe > 0 && <span className="text-rose-700 dark:text-rose-300">{t.owe}: <bdi>{show(d.owe, t)}</bdi></span>}
+              {d.owed > 0 && <span className="text-emerald-700 dark:text-emerald-400">{t.owed}: <bdi>{show(d.owed, t)}</bdi></span>}
             </div>
           )}
           <div className="mt-3 border-t border-slate-200 pt-3 dark:border-slate-800">
@@ -67,7 +73,7 @@ export function Dashboard({ s, t, txs, opening, pockets, sel, onSel, capture, on
               {([[t.income, m.income, 'text-emerald-700 dark:text-emerald-400'], [t.spending, m.spending, ''], [t.remaining, m.remaining, m.remaining < 0 ? 'text-rose-700 dark:text-rose-300' : '']] as const).map(([label, v, tone]) => (
                 <div key={label} className="min-w-0">
                   <dt className="mut text-xs">{label}</dt>
-                  <dd className={`truncate font-semibold tabular-nums ${tone}`}><bdi>{num(v)}</bdi></dd>
+                  <dd className={`truncate font-semibold tabular-nums ${tone}`}><bdi>{show(v, t)}</bdi></dd>
                 </div>
               ))}
             </dl>
@@ -94,7 +100,11 @@ export function Dashboard({ s, t, txs, opening, pockets, sel, onSel, capture, on
           </div>
           {txs.length === 0 && <p className="mut py-6 text-center text-sm">{t.empty}</p>}
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {recent.map(tx => <TxRow key={tx.id} tx={tx} t={t} lang={s.lang} pockets={pockets} view={sel} onClick={() => onOpen(tx)} />)}
+            {recent.map(tx => (
+              <SwipeRow key={tx.id} t={t} open={swiped === tx.id} onOpen={o => setSwiped(o ? tx.id : '')} onEdit={() => onOpen(tx)} onDelete={() => onDelete(tx.id)}>
+                <TxRow tx={tx} t={t} lang={s.lang} pockets={pockets} view={sel} onClick={() => onOpen(tx)} />
+              </SwipeRow>
+            ))}
           </div>
         </Card>
       </div>

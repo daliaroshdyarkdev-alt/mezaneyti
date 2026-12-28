@@ -17,12 +17,13 @@ React 18 + TypeScript + Vite 6 + Tailwind v4. Data in localStorage, no backend.
 - `src/services/assistant.ts`: `AssistantService` interface; swap in a real AI via `VITE_ASSISTANT_URL`.
 - `src/lib/i18n.ts`: all UI strings (en/ar), Egyptian, friendly, non-judgmental tone.
 - `src/components/QuickCapture.tsx`: entry bar, docked above the tab bar on phones and a normal card from `md` up. `PocketCards.tsx`: pocket cards; the bar means "spent this month out of the pocket's `limit`" and shows only when a limit is set.
-- `src/screens/*`, `src/components/*`: UI. `History.tsx` is the full transaction list.
+- `src/screens/*`, `src/components/*`: UI. `History.tsx` is the full transaction list; `SwipeRow.tsx` adds swipe actions to a row.
 
 ## Conventions
 - Pocket transfers are `internal` entries with `toPocket` (source in `pocket`); use `effect(tx, view)` for their sign and `inPocket` to filter. `detectTransfer` in `pockets.ts` finds them in a sentence.
 - Internal transfers (`internal`) never count as spending or income; loans are not income or spending.
 - Use logical Tailwind classes (`ms-`, `pe-`, `text-start`) so RTL works; Arabic sets `dir="rtl"` on `<html>`.
+- Amounts on screen go through `money(n, t)` or `show(n, t)` so the eye button (`settings.hide` → `t.hide`) can mask them. Saved text, exports and print use `num` or `{ ...t, hide: false }`.
 - Text contrast is at least 4.5:1 in light and dark: use the `mut` (secondary text), `ph` (placeholder) and `link` utilities from `index.css`, not `text-slate-400/500` or `text-emerald-600`.
 - Single-column grids need `grid-cols-1` so they don't overflow on mobile.
 - Never drop an amount silently: split it, ask, or leave the field blank.

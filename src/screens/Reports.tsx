@@ -4,14 +4,14 @@ import type { Lang, Tx } from '../types';
 import { report, type Period, type Report } from '../lib/finance';
 import { money, shortDate, type T } from '../lib/i18n';
 import { copyForSheets, downloadCsv, extraTotals, fileBase, pct, printPdf, reportRows, sortedCats } from '../lib/report';
-import { Card, Icon, PocketChips, Seg, Stat, TxRow, type PocketOpt } from '../components/ui';
+import { Card, EyeButton, Icon, PocketChips, Seg, Stat, TxRow, type PocketOpt } from '../components/ui';
 
 interface Props {
   t: T; lang: Lang; name: string; txs: Tx[];
-  pockets: PocketOpt[]; balances: Record<string, number>; sel: string; onSel: (id: string) => void; onOpen: (tx: Tx) => void;
+  pockets: PocketOpt[]; balances: Record<string, number>; sel: string; onSel: (id: string) => void; onOpen: (tx: Tx) => void; onHide: (hide: boolean) => void;
 }
 
-export function Reports({ t, lang, name, txs, pockets, balances, sel, onSel, onOpen }: Props) {
+export function Reports({ t, lang, name, txs, pockets, balances, sel, onSel, onOpen, onHide }: Props) {
   const [kind, setKind] = useState<Period>('week');
   const [offset, setOffset] = useState(0);
   const [copy, setCopy] = useState<'' | 'ok' | 'failed'>('');
@@ -34,7 +34,10 @@ export function Reports({ t, lang, name, txs, pockets, balances, sel, onSel, onO
 
   return (
     <div className="grid grid-cols-1 gap-4">
-      <h1 className="text-2xl font-bold">{t.nav.reports}</h1>
+      <div className="-mb-2 flex items-center justify-between">
+        <h1 className="text-2xl font-bold">{t.nav.reports}</h1>
+        <EyeButton t={t} onHide={onHide} />
+      </div>
       <Seg value={kind} onChange={k => go(k, 0)} options={[['week', t.perWeek], ['month', t.perMonth], ['all', t.allTime]]} />
       <PocketChips t={t} pockets={pockets} sel={sel} onSel={id => { onSel(id); setCopy(''); }} />
 
@@ -117,7 +120,7 @@ export function Reports({ t, lang, name, txs, pockets, balances, sel, onSel, onO
 
       <p className="text-xs mut">{t.excl}</p>
 
-      {createPortal(<PrintReport r={r} t={t} lang={lang} name={name} title={title} period={period} scope={scope} extra={extra} pocketOf={pocketOf} />, document.body)}
+      {createPortal(<PrintReport r={r} t={{ ...t, hide: false }} lang={lang} name={name} title={title} period={period} scope={scope} extra={extra} pocketOf={pocketOf} />, document.body)}
     </div>
   );
 }
