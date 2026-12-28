@@ -82,7 +82,8 @@ async function start(): Promise<Worker> {
 }
 
 // Also give up after this long with no news from the reader (e.g. a connection that hangs).
-const QUIET_MS = 60_000;
+// Generous, because the first use downloads about 9 MB, possibly over slow mobile data.
+const QUIET_MS = 180_000;
 
 /** The receipt's text, line by line. onProgress gets 0 to 1. */
 export async function readText(file: Blob, onProgress: (p: number) => void = () => {}): Promise<string> {
