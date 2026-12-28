@@ -109,10 +109,25 @@ function findPerson(raw: string, loose: boolean): string | null {
 }
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 
+/**
+ * First number that is really an amount. Franco-Arabic writes letters as digits, so a digit inside a word
+ * ("dafa3t") or a single digit starting one ("7awelt", "5odar") is skipped; "5k", "9egp" and "120khodar" still count.
+ * No regex lookbehind here: it breaks the whole app on older iPhones.
+ */
+function findAmount(t: string): number | null {
+  for (const m of t.matchAll(/\d[\d,]*(?:\.\d+)?/g)) {
+    const rest = t.slice(m.index + m[0].length);
+    if (/[a-z]/.test(t.charAt(m.index - 1))) continue;
+    if (m[0].length === 1 && /^[a-z]/.test(rest) && !/^(k|egp|le|gneh|pounds?)(?![a-z])/.test(rest)) continue;
+    const thousand = /^\s*(k|alf|الف)(?![a-z\u0600-\u06ff])/.test(rest);
+    return parseFloat(m[0].replace(/,/g, '')) * (thousand ? 1000 : 1);
+  }
+  return null;
+}
+
 export function parseLocal(raw: string): Draft {
   const t = wordsToDigits(norm(raw));
-  const m = t.match(/(\d[\d,]*(?:\.\d+)?)(?:\s*(k|alf|الف)(?![a-z\u0600-\u06ff]))?/);
-  const amount = m ? parseFloat(m[1].replace(/,/g, '')) * (m[2] ? 1000 : 1) : null;
+  const amount = findAmount(t);
   const method = pick(t, METHOD_KW);
   let category = pick(t, CAT_KW);
   const strictPerson = findPerson(raw, false);
