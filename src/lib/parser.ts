@@ -26,23 +26,51 @@ const HUNDREDS: Record<string, number> = {
 const BEFORE_K: Record<string, number> = { تلات: 3, ثلاث: 3, اربع: 4, خمس: 5, ست: 6, سبع: 7, تمن: 8, ثمان: 8, تسع: 9, عشر: 10 };
 const THOUSAND = new Set(['الف', 'الاف', 'تلاف']);
 
-/** "ميه وعشرين" → "120", "خمستاشر الف" → "15000", "الف ونص" → "1500", "تلات الاف" → "3000". */
+const valueOf = (w: string) => UNITS[w] ?? HUNDREDS[w];
+const isNumWord = (w: string) => valueOf(w) != null || THOUSAND.has(w) || w === 'الفين' || w in BEFORE_K;
+
+/**
+ * "ميه وعشرين" → "120", "خمستاشر الف" → "15000", "الف ونص" → "1500", "بخمسين" → "ب50".
+ * Two numbers stay two: "تمانين اوبر وميه اكل" → "80 اوبر و100 اكل".
+ * Next to digits only clear cases are converted: in "ازازة ميه 10" the word is water, not 100.
+ */
 export function wordsToDigits(t: string): string {
-  if (/\d/.test(t)) return t; // digits win: "ازازة ميه 10" is water for 10, not 100
-  const toks = t.split(/\s+/), out: string[] = [];
-  let total = 0, cur = 0, last = 1, run = false;
-  const flush = () => { if (run) out.push(String(total + cur)); total = cur = 0; last = 1; run = false; };
+  const digits = /\d/.test(t);
+  const toks = t.split(' '), out: string[] = [];
+  let total = 0, cur = 0, scale = Infinity, unit = false, seen = digits;
+  let run: string[] = [], lead = '', fromDigit = false;
+  const flush = (next = '') => {
+    if (run.length) {
+      const n = total + cur;
+      const water = run.length === 1 && n === 100 && !/^(جنيه|ج)$/.test(next) && (!next || /^(و|\d)/.test(next));
+      if (digits && !fromDigit && (n <= 10 || water)) out.push(...run);
+      else { out.push(lead + n); seen = true; }
+    }
+    total = cur = 0; scale = Infinity; unit = false; run = []; lead = ''; fromDigit = false;
+  };
   toks.forEach((tok, i) => {
-    const w = run && tok.length > 1 && tok.startsWith('و') ? tok.slice(1) : tok; // "وعشرين" → "عشرين"
     const next = toks[i + 1] ?? '';
-    if (/^\d+$/.test(w) && THOUSAND.has(next)) { flush(); cur = Number(w); run = true; }
-    else if (w in UNITS) { cur += UNITS[w]; run = true; last = 1; }
-    else if (w in HUNDREDS) { cur += HUNDREDS[w]; run = true; last = 100; }
-    else if (w in BEFORE_K && THOUSAND.has(next)) { cur += BEFORE_K[w]; run = true; }
-    else if (THOUSAND.has(w)) { total += (cur || 1) * 1000; cur = 0; run = true; last = 1000; }
-    else if (w === 'الفين') { total += 2000; run = true; last = 1000; }
-    else if (w === 'نص' && run && last > 1) { cur += last / 2; }
-    else { flush(); out.push(tok); }
+    const pre = !isNumWord(tok) && /^[وب]/.test(tok) && (isNumWord(tok.slice(1)) || tok === 'ونص') ? tok[0] : '';
+    const w = tok.slice(pre.length);
+    if (/^\d+$/.test(w) && THOUSAND.has(next)) { flush(tok); run = [tok]; cur = Number(w); scale = 1; fromDigit = true; return; }
+    if (w === 'نص' && run.length && scale >= 100 && scale < Infinity) { cur += scale / 2; scale = 1; run.push(tok); return; }
+    const v = valueOf(w) ?? (w in BEFORE_K && THOUSAND.has(next) ? BEFORE_K[w] : undefined);
+    const thousand = THOUSAND.has(w) ? 1000 : w === 'الفين' ? 2000 : 0;
+    if (v == null && !thousand) { flush(tok); out.push(tok); return; }
+
+    // Does it continue the number so far ("ميه" + "وخمسين", "خمسه" + "وعشرين"), or start a new one?
+    const continues = run.length > 0 && pre !== 'ب' && (thousand
+      ? thousand === 1000 && !pre && cur > 0 && total === 0
+      : v! < scale || (unit && v! >= 20 && v! < 100) || (w in BEFORE_K && !total && v! < scale));
+    if (!continues) {
+      flush(tok);
+      // At the start of a number "و" must follow another amount, and next to digits a prefix is required.
+      if ((pre === 'و' && !seen) || (digits && !pre)) { out.push(tok); return; }
+      lead = pre;
+    }
+    run.push(tok);
+    if (thousand) { total += thousand === 2000 ? 2000 : (cur || 1) * 1000; cur = 0; scale = 1000; unit = false; }
+    else { cur += v!; unit = v! < 10; scale = v! >= 100 ? 100 : v! >= 20 ? 10 : 1; }
   });
   flush();
   return out.join(' ');
@@ -109,25 +137,60 @@ export function findPerson(raw: string, loose: boolean): string | null {
 }
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 
+export interface Amount { value: number; start: number; end: number; marked: boolean }
+
+const END = '(?![a-z\\u0621-\\u064a])';
+const UNIT_AFTER = new RegExp(`^\\s*(kg|kgs|kilo|kilos|kilogram|g|gm|grams?|l|liters?|litres?|ml|pcs|pieces?|tickets?|persons?|people|times|gb|mb|giga|x|كيلو|كيلوهات|جرام|جم|لتر|قطعه|قطع|علبه|علب|كيس|اكياس|ازازه|ازايز|رغيف|تذكره|تذاكر|افراد|اشخاص|مرات|جيجا|ميجا)${END}`);
+const TIME_AFTER = new RegExp(`^\\s*(days?|weeks?|months?|years?|hours?|hrs?|minutes?|mins?|am|pm|يوم|ايام|اسبوع|اسابيع|شهر|شهور|سنه|سنين|ساعه|ساعات|دقيقه|دقايق)${END}`);
+const LABEL_BEFORE = /(^|[^a-z\u0621-\u064a])(x|no\.?|#|day|month|room|شهر|يوم|رقم|الساعه|شقه|دور|عماره)\s*$/;
+const MONEY_AFTER = /^\s*(جنيه|جنيهات|ج|egp|le|l\.e|gneh|pounds?)(?![a-z\u0621-\u064a])/;
+
 /**
- * First number that is really an amount. Franco-Arabic writes letters as digits, so a digit inside a word
- * ("dafa3t") or a single digit starting one ("7awelt", "5odar") is skipped; "5k", "9egp" and "120khodar" still count.
+ * The numbers that are money, on normalized text. Quantities ("2 كيلو"), dates, percentages and phone numbers don't count.
+ * Franco-Arabic writes letters as digits, so a digit inside a word ("dafa3t") or a single digit starting one ("7awelt")
+ * is skipped; "5k", "9egp", "w150" and "120khodar" still count.
  * No regex lookbehind here: it breaks the whole app on older iPhones.
  */
-function findAmount(t: string): number | null {
-  for (const m of t.matchAll(/\d[\d,]*(?:\.\d+)?/g)) {
-    const rest = t.slice(m.index + m[0].length);
-    if (/[a-z]/.test(t.charAt(m.index - 1))) continue;
-    if (m[0].length === 1 && /^[a-z]/.test(rest) && !/^(k|egp|le|gneh|pounds?)(?![a-z])/.test(rest)) continue;
-    const thousand = /^\s*(k|alf|الف)(?![a-z\u0600-\u06ff])/.test(rest);
-    return parseFloat(m[0].replace(/,/g, '')) * (thousand ? 1000 : 1);
+export function amountsIn(t: string): Amount[] {
+  const blank = (m: string) => ' '.repeat(m.length);
+  const s = t.replace(/\b\d{1,4}[/-]\d{1,2}[/-]\d{2,4}\b/g, blank).replace(/\b\d{1,2}[/:]\d{1,2}\b/g, blank);
+  const out: Amount[] = [];
+  for (const m of s.matchAll(/\d{1,3}(?:,\d{3})+(?!\d)(?:\.\d+)?|\d+(?:\.\d+)?/g)) {
+    const before = s.slice(0, m.index), rest = s.slice(m.index + m[0].length);
+    const glued = before.match(/[a-z0-9]*$/)![0];
+    if (glued && !/^(w|we|wa|b|be|egp|le)$/.test(glued)) continue;
+    if (/^\d$/.test(m[0]) && /^[a-z]/.test(rest) && !/^(k|egp|le|gneh|pounds?)(?![a-z])/.test(rest)) continue;
+    if (/^\s*%/.test(rest) || /%\s*$/.test(before)) continue;
+    if (/^0\d{4,}$/.test(m[0]) || m[0].replace(/\D/g, '').length >= 9) continue;
+    const thousand = rest.match(/^\s*(k|alf|الف)(?![a-z\u0600-\u06ff])/);
+    const n = parseFloat(m[0].replace(/,/g, ''));
+    const value = Math.round(n * (thousand ? 1000 : 1) * 100) / 100;
+    const money = MONEY_AFTER.test(rest);
+    if (!thousand && !money && (UNIT_AFTER.test(rest) || (n <= 31 && (TIME_AFTER.test(rest) || LABEL_BEFORE.test(before))))) continue;
+    if (value <= 0) continue;
+    const lead = before.match(/(^|\s)(وب|و|ب|we|wa|w|be|b)\s*$/); // "و150", "ب 80"
+    const start = lead ? m.index - lead[0].length + lead[1].length : m.index;
+    out.push({ value, start, end: m.index + m[0].length + (thousand?.[0].length ?? 0), marked: !!thousand || money || /(^|\s)(و?ب|be?|for)\s*$/.test(before) });
   }
-  return null;
+  // "2 قهوة ب 80": a small bare number before a priced one is a count.
+  return out.filter((a, i) => {
+    const b = out[i + 1];
+    if (!b || a.marked || a.value > 10 || !b.marked) return true;
+    const gap = t.slice(a.end, b.start);
+    return !/[a-z\u0621-\u064a]/.test(gap) || /[,،+\n]|\s(و|and\s|w\s)/.test(gap);
+  });
 }
 
+/** Does the text itself say what kind of transaction this is ("حولت", "borrowed", "مرتب")? */
+export const hasTypeWord = (t: string) => Object.values(KW).some(ks => any(t, ks));
+
+/** Remove payment method words, so "80 كاش و150 فيزا" shows no item. */
+export const stripMethods = (t: string) =>
+  METHOD_KW.flatMap(x => x[1]).sort((a, b) => b.length - a.length).reduce((x, k) => x.split(k).join(' '), t);
+
 export function parseLocal(raw: string): Draft {
-  const t = wordsToDigits(norm(raw));
-  const amount = findAmount(t);
+  const t = wordsToDigits(norm(raw).replace(/\s+/g, ' ').trim());
+  const amount = amountsIn(t)[0]?.value ?? null;
   const method = pick(t, METHOD_KW);
   let category = pick(t, CAT_KW);
   const strictPerson = findPerson(raw, false);

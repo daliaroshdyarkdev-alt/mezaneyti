@@ -23,6 +23,13 @@ const en = {
     unsupported: 'Voice input isn’t available in this browser — try Chrome, Edge or Safari. Typing works great too.',
   },
   tryThese: 'Try:',
+  manyAsk: (list: string) => `I see more than one amount: ${list}. How should I save this?`,
+  manySplit: (n: number) => `${n} separate entries`,
+  manyTotal: (v: string) => `One entry, total ${v}`,
+  manyOnly: (v: string) => `One entry of ${v}`,
+  manyBack: 'Let me rewrite it',
+  manySaved: (n: number, list: string) => `Saved ${n} entries ✅ ${list}`,
+  oneAmount: 'Just one amount here, please.',
   receiptAdd: 'Add a receipt photo',
   receiptReading: (p: number) => (p > 0 ? `Reading your receipt… ${p}%` : 'Getting ready to read your receipt…'),
   receiptFirst: 'The first time downloads the reader (about 9 MB), so it can take a minute. Your photo stays on this device.',
@@ -152,6 +159,13 @@ const ar: Dict = {
     unsupported: 'الصوت مش متاح في المتصفح ده — جرّب Chrome أو Edge أو Safari. الكتابة شغالة تمام برضه.',
   },
   tryThese: 'جرّب:',
+  manyAsk: list => `شايفين أكتر من مبلغ: ${list}. نسجّلهم إزاي؟`,
+  manySplit: n => (n === 2 ? 'معاملتين منفصلتين' : `${n} معاملات منفصلة`),
+  manyTotal: v => `معاملة واحدة بالمجموع ${v}`,
+  manyOnly: v => `معاملة واحدة بـ ${v}`,
+  manyBack: 'هكتبها من تاني',
+  manySaved: (n, list) => `اتسجلت ${n === 2 ? 'معاملتين' : `${n} معاملات`} ✅ ${list}`,
+  oneAmount: 'مبلغ واحد بس هنا لو سمحت.',
   receiptAdd: 'ضيف صورة إيصال',
   receiptReading: p => (p > 0 ? `بنقرا الإيصال… ${p}%` : 'بنجهّز لقراية الإيصال…'),
   receiptFirst: 'أول مرة بس بننزّل القارئ (حوالي 9 ميجا)، فممكن تاخد دقيقة. الصورة بتفضل على جهازك.',
@@ -259,7 +273,7 @@ const ar: Dict = {
 export const dict: Record<Lang, Dict> = { en, ar };
 export type T = Dict;
 
-export const EXAMPLES = ['دفعت 120 خضار كاش', '120 khodar', 'حولت لماما 500 على إنستاباي', '1000 instapay for Farah', 'قبضت 15000', 'استلفت 500 من Ahmed', 'حولت 500 من البيت لشخصي'];
+export const EXAMPLES = ['دفعت 120 خضار كاش', '120 khodar', 'حولت لماما 500 على إنستاباي', '1000 instapay for Farah', 'قبضت 15000', 'استلفت 500 من Ahmed', 'حولت 500 من البيت لشخصي', 'دفعت 80 أوبر و150 أكل'];
 
 export const question = (fields: Field[], t: T, transfer = false) => {
   const p = fields.map(f => t.q[transfer && f === 'pocket' ? 'fromPocket' : f]);

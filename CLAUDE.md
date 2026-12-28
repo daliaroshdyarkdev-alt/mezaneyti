@@ -10,6 +10,7 @@ React 18 + TypeScript + Vite 6 + Tailwind v4. Data in localStorage, no backend.
 ## Layout
 - `src/lib/finance.ts`: all balance/total math. Deterministic, never AI.
 - `src/lib/parser.ts`: local rule-based extraction (keyword tables) and clarification-answer merge.
+- `src/lib/split.ts`: splits one sentence into several entries; `sure: false` means the app must ask. Which numbers are money is decided by `amountsIn` in `parser.ts`.
 - `src/lib/pockets.ts`: pockets (budgets) and `choosePocket` (name in sentence > selected chip > description match > '' = ask).
 - `src/lib/report.ts`: report rows, CSV, copy for Google Sheets, print-to-PDF. Period math (`report`, `periodRange`) is in `finance.ts`; weeks run Saturday to Friday.
 - `src/lib/ocr.ts`: on-device photo reading (Tesseract, loaded on first use; language data in `public/tess`, no CDN). `src/lib/receipt.ts`: finds total/date/shop/category in that text, with cross-checks. `src/lib/photos.ts`: photos in IndexedDB by transaction id.
@@ -22,5 +23,6 @@ React 18 + TypeScript + Vite 6 + Tailwind v4. Data in localStorage, no backend.
 - Internal transfers (`internal`) never count as spending or income; loans are not income or spending.
 - Use logical Tailwind classes (`ms-`, `pe-`, `text-start`) so RTL works; Arabic sets `dir="rtl"` on `<html>`.
 - Single-column grids need `grid-cols-1` so they don't overflow on mobile.
+- Never drop an amount silently: split it, ask, or leave the field blank.
 - Receipts are never saved without the user checking them; if the total can't be read, leave it blank rather than guess.
 - Keep dependencies minimal.

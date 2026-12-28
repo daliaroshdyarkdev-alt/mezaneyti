@@ -5,7 +5,8 @@ import { prunePhotos, putPhoto } from './lib/photos';
 import { parseReceipt } from './lib/receipt';
 import { balance, inPocket, missingFields } from './lib/finance';
 import { mergeAnswer } from './lib/parser';
-import { dict, money, savedMsg } from './lib/i18n';
+import { dict, money, num, savedMsg } from './lib/i18n';
+import { shareContext } from './lib/split';
 import { DEFAULT_POCKETS, choosePocket, detectPocket, detectTransfer, guessByDesc, pocketLabel } from './lib/pockets';
 import { assistant } from './services/assistant';
 import { Icon } from './components/ui';
@@ -76,14 +77,20 @@ export default function App() {
     setToast({ msg, undo: prev });
   };
 
-  const capture = async (text: string) => {
-    const d = await assistant.extract(text, s.lang);
-    const move = detectTransfer(text, s.pockets, sel);
-    const tx: Tx = move
-      ? { ...makeTx(text, { ...d, type: 'internal', category: null, person: null }, new Date(), move.from), toPocket: move.to }
-      : makeTx(text, d, new Date(), choosePocket(text, d.category, s.pockets, sel));
-    commit([tx, ...latest.current.txs], savedText(tx));
-    return tx;
+  /** One entry per part of the sentence, saved together so a single Undo removes them all. */
+  const capture = async (parts: string[], amount?: number) => {
+    let drafts = await Promise.all(parts.map(p => assistant.extract(p, s.lang)));
+    if (amount != null) drafts = drafts.map(d => ({ ...d, amount }));
+    const now = new Date();
+    const made = shareContext(parts, drafts).map((d, i): Tx => {
+      const text = parts[i], move = detectTransfer(text, s.pockets, sel);
+      return move
+        ? { ...makeTx(text, { ...d, type: 'internal', category: null, person: null }, now, move.from), toPocket: move.to }
+        : makeTx(text, d, now, choosePocket(text, d.category, s.pockets, sel));
+    });
+    const list = made.map(x => `${x.type === 'expense' && x.category ? t.cats[x.category] : t.types[x.type]} ${x.amount == null ? t.none : num(x.amount)}`).join(' + ');
+    commit([...made, ...latest.current.txs], made.length > 1 ? t.manySaved(made.length, list) : savedText(made[0]));
+    return made;
   };
 
   /** Read a receipt photo, then let the user check it. Nothing is saved until they do. */
@@ -195,7 +202,7 @@ export default function App() {
         {tab === 'home' && (
           <Dashboard s={s} t={t} txs={viewTxs} opening={opening} pockets={pockets} sel={sel} onSel={setPocket}
             onOpen={setEditing} onSettings={() => setTab('settings')} onMove={() => setMoving(true)}
-            capture={{ onReceipt: receipt, scan, onCapture: capture, onAnswer: answer, onPickPocket: pickPocket, onLater: () => setToast({ msg: t.savedLater }), onEdit: tx => setEditing(latest.current.txs.find(x => x.id === tx.id) ?? tx) }} />
+            capture={{ find: id => txs.find(x => x.id === id), onReceipt: receipt, scan, onCapture: capture, onAnswer: answer, onPickPocket: pickPocket, onLater: () => setToast({ msg: t.savedLater }), onEdit: tx => setEditing(latest.current.txs.find(x => x.id === tx.id) ?? tx) }} />
         )}
         {tab === 'reports' && (
           <Reports t={t} lang={s.lang} name={s.name} txs={viewTxs} pockets={pockets} balances={balances} sel={sel} onSel={setPocket} onOpen={setEditing} />
