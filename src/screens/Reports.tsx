@@ -7,13 +7,14 @@ import { copyForSheets, downloadCsv, extraTotals, fileBase, pct, printPdf, repor
 import { Card, EyeButton, Icon, PocketChips, Seg, Stat, TxRow, type PocketOpt } from '../components/ui';
 
 interface Props {
+  startWeek?: number; // week to open on: 0 = this week, -1 = last week
   t: T; lang: Lang; name: string; txs: Tx[];
   pockets: PocketOpt[]; balances: Record<string, number>; sel: string; onSel: (id: string) => void; onOpen: (tx: Tx) => void; onHide: (hide: boolean) => void;
 }
 
-export function Reports({ t, lang, name, txs, pockets, balances, sel, onSel, onOpen, onHide }: Props) {
+export function Reports({ startWeek = 0, t, lang, name, txs, pockets, balances, sel, onSel, onOpen, onHide }: Props) {
   const [kind, setKind] = useState<Period>('week');
-  const [offset, setOffset] = useState(0);
+  const [offset, setOffset] = useState(startWeek);
   const [copy, setCopy] = useState<'' | 'ok' | 'failed'>('');
 
   const r = report(txs, kind, offset, sel);

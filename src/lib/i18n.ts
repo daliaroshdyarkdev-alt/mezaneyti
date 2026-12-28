@@ -53,6 +53,23 @@ const en = {
   showAll: 'Show all',
   allPockets: 'All pockets',
   hide: false as boolean, // set by the app while amounts are hidden
+  weekTitle: 'Your week',
+  weekSpent: (v: string) => `Spent ${v}`,
+  weekChange: (p: number) => (p === 0 ? 'About the same as the week before' : `${Math.abs(p)}% ${p < 0 ? 'less' : 'more'} than the week before`),
+  weekTop: (c: string, v: string) => `Most went on ${c}: ${v}`,
+  weekLimit: (p: string, v: string, max: string) => `${p}: spent ${v} of its ${max} limit this month`,
+  reviewCount: (n: number) => (n === 1 ? '1 entry needs review' : `${n} entries need review`),
+  reviewNow: 'Review now',
+  openReport: 'Open report',
+  gotIt: 'Done',
+  tomorrow: 'Tomorrow',
+  andMore: (n: number) => `and ${n} more`,
+  reminders: 'Reminders',
+  remindersHint: 'They appear on Home when you open the app.',
+  remindWeekly: 'Weekly summary',
+  remindWeeklyHint: 'From Saturday, for the week that just ended.',
+  remindDaily: 'Daily review',
+  remindDailyHint: 'From 8 PM, only if an entry needs details.',
   hideAmounts: 'Hide amounts',
   showAmounts: 'Show amounts',
   more: 'More',
@@ -217,6 +234,23 @@ const ar: Dict = {
   showAll: 'عرض الكل',
   allPockets: 'كل الجيوب',
   hide: false,
+  weekTitle: 'ملخص أسبوعك',
+  weekSpent: v => `صرفت ${v}`,
+  weekChange: p => (p === 0 ? 'تقريباً زي الأسبوع اللي قبله' : `${p < 0 ? 'أقل' : 'أكتر'} من الأسبوع اللي قبله بـ ${Math.abs(p)}%`),
+  weekTop: (c, v) => `أكتر حاجة: ${c} ${v}`,
+  weekLimit: (p, v, max) => `${p}: صرفت ${v} من حد ${max} الشهر ده`,
+  reviewCount: n => (n === 1 ? 'معاملة واحدة محتاجة مراجعة' : n === 2 ? 'معاملتين محتاجين مراجعة' : `${n} ${n <= 10 ? 'معاملات' : 'معاملة'} محتاجة مراجعة`),
+  reviewNow: 'راجع دلوقتي',
+  openReport: 'افتح التقرير',
+  gotIt: 'تمام',
+  tomorrow: 'بكرة',
+  andMore: n => `وكمان ${n}`,
+  reminders: 'التذكيرات',
+  remindersHint: 'بتظهر في الرئيسية لما تفتح التطبيق.',
+  remindWeekly: 'ملخص الأسبوع',
+  remindWeeklyHint: 'من يوم السبت، عن الأسبوع اللي خلص.',
+  remindDaily: 'مراجعة يومية',
+  remindDailyHint: 'من الساعة 8 بالليل، لو فيه معاملة ناقصها تفاصيل بس.',
   hideAmounts: 'إخفاء المبالغ',
   showAmounts: 'إظهار المبالغ',
   more: 'المزيد',
@@ -331,11 +365,13 @@ export type T = Dict;
 
 export const EXAMPLES = ['دفعت 120 خضار كاش', '120 khodar', 'حولت لماما 500 على إنستاباي', '1000 instapay for Farah', 'قبضت 15000', 'استلفت 500 من Ahmed', 'حولت 500 من البيت لشخصي', 'دفعت 80 أوبر و150 أكل'];
 
-export const question = (fields: Field[], t: T, transfer = false) => {
+/** "على إيه وفي أنهي جيب؟": what is missing, as a short question. */
+export const ask = (fields: Field[], t: T, transfer = false) => {
   const p = fields.map(f => t.q[transfer && f === 'pocket' ? 'fromPocket' : f]);
   const body = p.length > 1 ? p.slice(0, -1).join(t.q.join) + t.q.last + p[p.length - 1] : p[0];
-  return t.q.prefix + body + t.q.end;
+  return body + t.q.end;
 };
+export const question = (fields: Field[], t: T, transfer = false) => t.q.prefix + ask(fields, t, transfer);
 
 export const savedMsg = (tx: Tx, t: T) =>
   tx.incomplete ? t.savedPartial

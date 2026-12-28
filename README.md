@@ -28,6 +28,7 @@ Open http://localhost:5173. `npm run build` type-checks and builds to `dist/`. R
 - Edit screen with a large amount, one-tap category and pocket buttons and an always visible Save; type, payment method, date and note are under "More". Delete, and undo for every change.
 - Eye button that hides every amount on screen (exports keep the real numbers), and a light vibration on save where the browser supports it.
 - Installable icon (web app manifest) with two Android shortcuts: record by voice (`?do=voice`) and type an entry (`?do=type`). A home-screen widget can later open the same links.
+- Two reminder cards on Home, each with a switch in Settings: a weekly summary from Saturday for the week that just ended (spending, change against the week before, top category, the pocket closest to its limit, entries to review), and a daily review from 8 PM, only when an entry needs details. They appear when the app is open.
 - Reports, weekly (Saturday to Friday), monthly or all time, with previous/next navigation and a pocket filter: income, spending, net, spending by day and by category, the transactions, money moved between pockets, and (all time) each pocket's balance.
 - Report downloads (use All time to export everything): PDF (through the browser's "Save as PDF" print window), Google Sheets (copies the report as cells to paste into a new sheet) and a CSV file that Google Sheets can import.
 - Settings: language (RTL for Arabic, LTR for English), light/dark mode, profile, reload sample data, delete everything.
@@ -40,6 +41,7 @@ Open http://localhost:5173. `npm run build` type-checks and builds to `dist/`. R
 - Voice input uses the browser's built-in speech recognition (works in Chrome and Edge, not in Firefox).
 - Receipt reading is free text recognition plus rules, not an AI model. Clear printed receipts work well; Eastern Arabic digits (١٢٣), handwriting and crumpled or blurry receipts often don't, and then the app asks you to type the total.
 - Google Sheets export is copy-and-paste or CSV: there is no Google sign-in, so the app cannot create the sheet by itself.
+- Reminders are cards inside the app, not phone notifications: a website can't reliably notify while it's closed.
 - No home-screen widget and no fingerprint or face unlock: both need the packaged mobile app. The eye button is not a lock.
 - No accounts, sync, bank or SMS integration. The sample transactions are made up.
 

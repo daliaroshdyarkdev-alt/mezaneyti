@@ -44,6 +44,11 @@ export interface Settings {
   theme: 'light' | 'dark';
   name: string;
   hide?: boolean; // amounts hidden on screen
+  // Reminder cards on Home are on unless switched off. "Seen" keeps the last one dismissed.
+  weeklyOff?: boolean;
+  dailyOff?: boolean;
+  weekSeen?: string; // first day (YYYY-MM-DD) of the summarised week
+  reviewSeen?: string; // day (YYYY-MM-DD)
   pockets: Pocket[];
   onboarded: boolean;
 }

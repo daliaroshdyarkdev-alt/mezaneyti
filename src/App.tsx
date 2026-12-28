@@ -23,6 +23,8 @@ let start = new URLSearchParams(location.search).get('do');
 if (start) history.replaceState(null, '', location.pathname);
 const takeStart = () => { const s = start; start = null; return s; };
 
+const LAST_WEEK = 'last-week'; // opens Reports on the week that just ended
+
 type Tab = 'home' | 'history' | 'reports' | 'settings';
 
 export default function App() {
@@ -227,7 +229,8 @@ export default function App() {
     <>
       <main className="mx-auto max-w-md px-4 pb-28 pt-6 md:max-w-4xl">
         {tab === 'home' && (
-          <Dashboard s={s} t={t} txs={viewTxs} opening={opening} pockets={cards} sel={sel} onSel={setPocket}
+          <Dashboard s={s} t={t} txs={viewTxs} allTxs={txs} set={setSettings}
+            onReview={list => open(list[0], list.slice(1).map(x => x.id))} onLastWeek={() => { setPocket('all'); go('reports', LAST_WEEK); }} opening={opening} pockets={cards} sel={sel} onSel={setPocket}
             onOpen={open} onSettings={() => go('settings')} onDelete={remove} onHide={hide => setSettings({ hide })} onPockets={() => go('settings', 'pockets')} onHistory={(n = false) => { setNeeds(n); go('history'); }} onMove={() => setMoving(true)}
             capture={{ takeStart, find: id => txs.find(x => x.id === id), onReceipt: receipt, scan, onCapture: capture, onAnswer: answer, onPickPocket: pickPocket, onLater: () => setToast({ msg: t.savedLater }), onEdit: tx => open(latest.current.txs.find(x => x.id === tx.id) ?? tx) }} />
         )}
@@ -235,7 +238,7 @@ export default function App() {
           <History t={t} lang={s.lang} txs={viewTxs} pockets={pockets} sel={sel} startNeeds={needs} onSel={setPocket} onOpen={open} onDelete={remove} onHide={hide => setSettings({ hide })} onBack={() => go('home')} />
         )}
         {tab === 'reports' && (
-          <Reports t={t} lang={s.lang} name={s.name} txs={viewTxs} pockets={pockets} balances={balances} sel={sel} onSel={setPocket} onOpen={open} onHide={hide => setSettings({ hide })} />
+          <Reports startWeek={anchor === LAST_WEEK ? -1 : 0} t={t} lang={s.lang} name={s.name} txs={viewTxs} pockets={pockets} balances={balances} sel={sel} onSel={setPocket} onOpen={open} onHide={hide => setSettings({ hide })} />
         )}
         {tab === 'settings' && (
           <SettingsScreen s={s} t={t} set={setSettings} onDeletePocket={deletePocket} onDemo={loadDemo} onClear={() => commit([], t.deleted)} />

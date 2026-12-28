@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import type { Settings, Tx } from '../types';
 import { balance, debts, monthStart, periodTotals } from '../lib/finance';
-import { money, show, type T } from '../lib/i18n';
+import { localDay, money, show, type T } from '../lib/i18n';
+import { reviewDue, toReview, weeklySummary } from '../lib/reminders';
 import { QuickCapture } from '../components/QuickCapture';
 import { PocketCards, type PocketCard } from '../components/PocketCards';
+import { ReviewCard, WeeklyCard, useNow } from '../components/ReminderCard';
 import { SwipeRow } from '../components/SwipeRow';
 import { Card, EyeButton, Icon, TxRow } from '../components/ui';
 
@@ -11,6 +13,10 @@ interface Props {
   s: Settings;
   t: T;
   txs: Tx[];
+  allTxs: Tx[]; // every pocket: reminders don't depend on the pocket being viewed
+  set: (p: Partial<Settings>) => void;
+  onReview: (list: Tx[]) => void;
+  onLastWeek: () => void;
   opening: number;
   pockets: PocketCard[];
   sel: string;
@@ -27,10 +33,15 @@ interface Props {
 
 const RECENT = 5;
 
-export function Dashboard({ s, t, txs, opening, pockets, sel, onSel, capture, onOpen, onDelete, onHide, onSettings, onPockets, onMove, onHistory }: Props) {
+export function Dashboard({ s, t, txs, allTxs, set, onReview, onLastWeek, opening, pockets, sel, onSel, capture, onOpen, onDelete, onHide, onSettings, onPockets, onMove, onHistory }: Props) {
   const [swiped, setSwiped] = useState('');
   const recent = [...txs].sort((a, b) => b.date.localeCompare(a.date)).slice(0, RECENT);
-  const now = new Date();
+  const now = useNow();
+  // One card at a time: the weekly summary already includes the review.
+  const week = weeklySummary(allTxs, s, now);
+  const daily = !week && reviewDue(allTxs, s, now);
+  const review = toReview(allTxs);
+  const reviewed = { reviewSeen: localDay(now) };
   const m = periodTotals(txs, monthStart());
   const today = periodTotals(txs, new Date(now.getFullYear(), now.getMonth(), now.getDate()), new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, -1)).spending;
   const d = debts(txs);
@@ -50,6 +61,12 @@ export function Dashboard({ s, t, txs, opening, pockets, sel, onSel, capture, on
             <Icon name="gear" />
           </button>
         </header>
+
+        {week && (
+          <WeeklyCard w={week} t={t} lang={s.lang} needs={review.length} onReview={() => onReview(review)}
+            onReport={() => { set({ weekSeen: week.key }); onLastWeek(); }} onDone={() => set({ weekSeen: week.key, ...reviewed })} />
+        )}
+        {daily && <ReviewCard list={review} t={t} onReview={() => { set(reviewed); onReview(review); }} onDone={() => set(reviewed)} />}
 
         <Card>
           <div className="-me-2 -mt-2 flex min-h-11 items-center gap-1">
@@ -86,7 +103,7 @@ export function Dashboard({ s, t, txs, opening, pockets, sel, onSel, capture, on
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:mt-16">
-        {needs > 0 && (
+        {needs > 0 && !week && !daily && (
           <button onClick={() => onHistory(true)}
             className="flex min-h-11 items-center justify-between gap-2 rounded-2xl bg-amber-100 px-4 py-2.5 text-start text-sm font-medium text-amber-900 transition hover:bg-amber-200 dark:bg-amber-950 dark:text-amber-200 dark:hover:bg-amber-900">
             {t.needsCount(needs)}

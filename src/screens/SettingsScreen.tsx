@@ -72,6 +72,19 @@ export function SettingsScreen({ s, t, set, onDeletePocket, onDemo, onClear }: P
       </Card>
 
       <Card className="grid gap-3">
+        <div>
+          <Label>{t.reminders}</Label>
+          <p className="-mt-1 text-xs mut">{t.remindersHint}</p>
+        </div>
+        {([['weeklyOff', t.remindWeekly, t.remindWeeklyHint], ['dailyOff', t.remindDaily, t.remindDailyHint]] as const).map(([k, label, hint]) => (
+          <label key={k} className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
+            <span><span className="block font-medium">{label}</span><span className="mut block text-xs">{hint}</span></span>
+            <input type="checkbox" name={k} checked={!s[k]} onChange={e => set({ [k]: !e.target.checked })} className="size-6 shrink-0 accent-emerald-700" />
+          </label>
+        ))}
+      </Card>
+
+      <Card className="grid gap-3">
         <Label>{t.profile}</Label>
         <input className="inp" value={s.name} onChange={e => set({ name: e.target.value })} placeholder={t.namePh} aria-label={t.namePh} />
       </Card>

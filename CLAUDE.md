@@ -13,6 +13,7 @@ React 18 + TypeScript + Vite 6 + Tailwind v4. Data in localStorage, no backend.
 - `src/lib/split.ts`: splits one sentence into several entries; `sure: false` means the app must ask. Which numbers are money is decided by `amountsIn` in `parser.ts`.
 - `src/lib/pockets.ts`: pockets (budgets) and `choosePocket` (name in sentence > selected chip > description match > '' = ask).
 - `src/lib/report.ts`: report rows, CSV, copy for Google Sheets, print-to-PDF. Period math (`report`, `periodRange`) is in `finance.ts`; weeks run Saturday to Friday.
+- `src/lib/reminders.ts`: when the weekly summary and daily review cards are due; `ReminderCard.tsx` draws them.
 - `src/lib/ocr.ts`: on-device photo reading (Tesseract, loaded on first use; language data in `public/tess`, no CDN). `src/lib/receipt.ts`: finds total/date/shop/category in that text, with cross-checks. `src/lib/photos.ts`: photos in IndexedDB by transaction id.
 - `src/services/assistant.ts`: `AssistantService` interface; swap in a real AI via `VITE_ASSISTANT_URL`.
 - `src/lib/i18n.ts`: all UI strings (en/ar), Egyptian, friendly, non-judgmental tone.
