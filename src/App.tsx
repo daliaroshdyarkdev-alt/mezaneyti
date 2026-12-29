@@ -269,7 +269,7 @@ export default function App() {
 
   return (
     <>
-      <main className="mx-auto max-w-md px-4 pb-28 pt-6 md:max-w-4xl">
+      <main className="mx-auto max-w-md px-4 pb-28 pt-[calc(1.5rem+env(safe-area-inset-top))] md:max-w-4xl">
         {tab === 'home' && (
           <Dashboard s={s} t={t} txs={viewTxs} allTxs={txs} set={setSettings}
             onReview={list => open(list[0], list.slice(1).map(x => x.id))} onLastWeek={() => { setPocket('all'); go('reports', LAST_WEEK); }} opening={opening} pockets={cards} sel={sel} onSel={setPocket}
@@ -280,7 +280,7 @@ export default function App() {
           <History t={t} lang={s.lang} txs={viewTxs} pockets={pockets} sel={sel} startNeeds={needs} onSel={setPocket} onOpen={open} onDelete={remove} onHide={hide => setSettings({ hide })} onBack={() => go('home')} />
         )}
         {tab === 'reports' && (
-          <Reports startWeek={anchor === LAST_WEEK ? -1 : 0} t={t} lang={s.lang} name={s.name} txs={viewTxs} pockets={pockets} balances={balances} sel={sel} onSel={setPocket} onOpen={open} onHide={hide => setSettings({ hide })} />
+          <Reports onMessage={msg => setToast({ msg })} startWeek={anchor === LAST_WEEK ? -1 : 0} t={t} lang={s.lang} name={s.name} txs={viewTxs} pockets={pockets} balances={balances} sel={sel} onSel={setPocket} onOpen={open} onHide={hide => setSettings({ hide })} />
         )}
         {tab === 'settings' && (
           <SettingsScreen onBackup={() => void saveBackup(latest.current)} onRestore={restore} s={s} t={t} set={setSettings} onDeletePocket={deletePocket} onDemo={loadDemo} onClear={() => commit([], t.deleted)} />

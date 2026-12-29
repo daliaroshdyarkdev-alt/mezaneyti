@@ -9,10 +9,10 @@ import { Card, EyeButton, Icon, PocketChips, Seg, Stat, TxRow, type PocketOpt } 
 interface Props {
   startWeek?: number; // week to open on: 0 = this week, -1 = last week
   t: T; lang: Lang; name: string; txs: Tx[];
-  pockets: PocketOpt[]; balances: Record<string, number>; sel: string; onSel: (id: string) => void; onOpen: (tx: Tx) => void; onHide: (hide: boolean) => void;
+  pockets: PocketOpt[]; balances: Record<string, number>; sel: string; onSel: (id: string) => void; onOpen: (tx: Tx) => void; onMessage: (msg: string) => void; onHide: (hide: boolean) => void;
 }
 
-export function Reports({ startWeek = 0, t, lang, name, txs, pockets, balances, sel, onSel, onOpen, onHide }: Props) {
+export function Reports({ startWeek = 0, t, lang, name, txs, pockets, balances, sel, onSel, onOpen, onHide, onMessage }: Props) {
   const [kind, setKind] = useState<Period>('week');
   const [offset, setOffset] = useState(startWeek);
   const [copy, setCopy] = useState<'' | 'ok' | 'failed'>('');
@@ -68,7 +68,7 @@ export function Reports({ startWeek = 0, t, lang, name, txs, pockets, balances, 
       <Card>
         <h2 className="font-semibold">{t.exportTitle}</h2>
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <button className="btn-primary" disabled={empty} onClick={() => printPdf(fileBase(kind, r))}>PDF</button>
+          <button className="btn-primary" disabled={empty} onClick={async () => { if (!(await printPdf(fileBase(kind, r)))) onMessage(t.printBlocked); }}>PDF</button>
           <button className="btn-primary" disabled={empty} onClick={async () => setCopy((await copyForSheets(rows())) ? 'ok' : 'failed')}>Google Sheets</button>
         </div>
         <p className="mt-2 text-xs mut">{empty ? t.noTx : t.pdfHint}</p>

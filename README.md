@@ -15,6 +15,8 @@ Open http://localhost:5173. `npm run build` type-checks and builds to `dist/`. R
 
 Android app: `npm run apk` builds `android/out/mezaneyti.apk` (needs Java 17 and the Android SDK, no Gradle). It is signed with the key in `android/signing/`, which is not in git: keep a copy of that folder, because phones refuse updates signed with another key.
 
+iPhone app: open the live link in Safari → Share → Add to Home Screen. There is no file to download: Apple only allows installs through the App Store, TestFlight (both need a paid developer membership) or this way.
+
 ## What is implemented
 
 - Bilingual onboarding (Arabic/English, name, opening balance, optional sample data).
@@ -32,6 +34,7 @@ Android app: `npm run apk` builds `android/out/mezaneyti.apk` (needs Java 17 and
 - Installable icon (web app manifest) with two Android shortcuts: record by voice (`?do=voice`) and type an entry (`?do=type`).
 - Two reminder cards on Home, each with a switch in Settings: a weekly summary from Saturday for the week that just ended (spending, change against the week before, top category, the pocket closest to its limit, entries to review), and a daily review from 8 PM, only when an entry needs details. They appear when the app is open; the Android app also sends them as notifications.
 - Android app (`android/`, Android 8+): the same app, working offline, plus notifications for the two reminders, two home-screen widgets (amounts hidden unless you turn them on), an app lock with fingerprint, face or phone PIN, the phone's own voice window and camera, sharing of exports, and saving reports as PDF.
+- iPhone and iPad: the website installs from Safari as a full-screen app that opens without internet (`sw.js`; the receipt reader works offline after its first use). Files go through the iPhone's share window, and the mic button opens the keyboard, whose own microphone does the listening. The app shows the install steps in iPhone browsers.
 - Backup file: one file with the settings, pockets, entries and receipt photos. Restoring adds what is missing and never changes or removes what is already there. It is also how to move from the website to the Android app.
 - Reports, weekly (Saturday to Friday), monthly or all time, with previous/next navigation and a pocket filter: income, spending, net, spending by day and by category, the transactions, money moved between pockets, and (all time) each pocket's balance.
 - Report downloads (use All time to export everything): PDF (through the browser's "Save as PDF" print window), Google Sheets (copies the report as cells to paste into a new sheet) and a CSV file that Google Sheets can import.
@@ -45,8 +48,8 @@ Android app: `npm run apk` builds `android/out/mezaneyti.apk` (needs Java 17 and
 - Voice input uses the browser's built-in speech recognition (works in Chrome and Edge, not in Firefox).
 - Receipt reading is free text recognition plus rules, not an AI model. Clear printed receipts work well; Eastern Arabic digits (١٢٣), handwriting and crumpled or blurry receipts often don't, and then the app asks you to type the total.
 - Google Sheets export is copy-and-paste or CSV: there is no Google sign-in, so the app cannot create the sheet by itself.
-- Notifications, widgets and the app lock exist only in the Android app. On the website, reminders are cards inside the app, and the eye button is not a lock.
-- Backups are saved by hand and the file isn't encrypted. There is no automatic cloud backup yet, and no iPhone app.
+- Notifications, widgets and the app lock exist only in the Android app. On the website and the installed iPhone app, reminders are cards inside the app, and the eye button is not a lock.
+- Backups are saved by hand and the file isn't encrypted. There is no automatic cloud backup yet, and no App Store version.
 - No accounts, sync, bank or SMS integration. The sample transactions are made up.
 
 ## Recommended next three steps

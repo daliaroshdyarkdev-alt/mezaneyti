@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Lang } from '../types';
 import { dict } from '../lib/i18n';
-import { FilePick } from '../components/ui';
+import { FilePick, InstallSteps } from '../components/ui';
 
 export interface OnboardResult { lang: Lang; name: string; openingBalance: number; sample: boolean }
 
@@ -37,6 +37,7 @@ export function Onboarding({ initialLang, onDone, onRestore, error }: Props) {
 
       {step === 0 ? (
         <div className="grid gap-3">
+          <InstallSteps t={t} note={t.iosNew} />
           <p className="text-center text-sm mut">اختار اللغة · Choose your language</p>
           {(['ar', 'en'] as Lang[]).map(l => (
             <button key={l} onClick={() => { setLang(l); setStep(1); }}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Lang, Tx } from '../types';
 import { missingFields } from '../lib/finance';
 import { EXAMPLES, num, question, type T } from '../lib/i18n';
+import { installed } from '../lib/ios';
 import { native } from '../lib/native';
 import { splitEntries, type Split } from '../lib/split';
 import { Icon } from './ui';
@@ -84,6 +85,8 @@ export function QuickCapture({ t, target, examples, pockets, onPickPocket, onCap
 
   const mic = () => {
     if (rec.current) return rec.current.stop(); // second tap stops listening
+    // Speech recognition is unreliable in installed iPhone web apps; the keyboard's own microphone always works.
+    if (installed) { input.current?.focus(); return setHint(t.keyboardMic); }
     const w = window as unknown as Record<string, new () => any>;
     const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SR) return setHint(t.micErr.unsupported);

@@ -2,6 +2,7 @@
 import type { Category, Tx } from '../types';
 import type { Period, Report } from './finance';
 import { localDay, type T } from './i18n';
+import { ios, installed } from './ios';
 import { native } from './native';
 
 type Cell = string | number;
@@ -59,9 +60,17 @@ export const toCsv = (rows: Cell[][]) =>
 
 const toTsv = (rows: Cell[][]) => rows.map(row => row.map(c => safe(c).replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\n');
 
-/** Downloads a text file; in the Android app, opens the share window instead (Drive, WhatsApp, Files…). */
-export function saveFile(name: string, mime: string, text: string) {
+/** Downloads a text file; on iPhone and in the Android app, opens the share window instead (Drive, WhatsApp, Files…). */
+export async function saveFile(name: string, mime: string, text: string) {
   if (native) return native.share(name, mime, text);
+  if (ios) {
+    const files = [new File([text], name, { type: mime })];
+    try {
+      if (navigator.canShare?.({ files })) return await navigator.share({ files });
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return; // closed by the user
+    }
+  }
   const url = URL.createObjectURL(new Blob([text], { type: `${mime};charset=utf-8` }));
   const a = document.createElement('a');
   a.href = url;
@@ -84,11 +93,17 @@ export async function copyForSheets(rows: Cell[][]): Promise<boolean> {
   }
 }
 
-/** Opens the print window (Save as PDF). The browser shapes Arabic correctly, which small PDF libraries don't. */
-export function printPdf(name: string) {
-  if (native) return native.print(name);
+/** Opens the print window (Save as PDF). The browser shapes Arabic correctly, which small PDF libraries don't.
+ *  Resolves to false if no print window came: some iOS versions ignore printing in installed web apps. */
+export async function printPdf(name: string): Promise<boolean> {
+  if (native) { native.print(name); return true; }
+  let opened = !installed;
+  window.addEventListener('beforeprint', () => { opened = true; }, { once: true });
   const old = document.title;
   document.title = name; // becomes the suggested file name
   window.addEventListener('afterprint', () => { document.title = old; }, { once: true });
   window.print();
+  if (!opened) await new Promise(ok => setTimeout(ok, 1500));
+  if (!opened) document.title = old;
+  return opened;
 }

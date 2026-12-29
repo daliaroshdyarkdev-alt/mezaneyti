@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { Category, Lang, Tx, TxType } from '../types';
 import { effect } from '../lib/finance';
 import { money, shortDate, show, type T } from '../lib/i18n';
+import { installed, ios } from '../lib/ios';
 
 export const Card = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
   <div className={`rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800 ${className}`}>{children}</div>
@@ -117,3 +118,12 @@ export const FilePick = ({ label, className, onFile }: { label: string; classNam
     <input type="file" accept=".json,application/json" className="sr-only" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onFile(f); }} />
   </label>
 );
+
+/** How to install on iPhone. Shown only in an iPhone browser, never inside the installed app. */
+export const InstallSteps = ({ t, note }: { t: T; note: string }) => ios && !installed ? (
+  <Card className="grid gap-2 text-sm">
+    <p className="font-semibold">📲 {t.iosTitle}</p>
+    <ol className="grid list-decimal gap-1 ps-5">{t.iosSteps.map(x => <li key={x}>{x}</li>)}</ol>
+    <p className="mut text-xs">{note}</p>
+  </Card>
+) : null;

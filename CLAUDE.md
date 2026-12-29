@@ -17,6 +17,8 @@ React 18 + TypeScript + Vite 6 + Tailwind v4. Data in localStorage, no backend.
 - `src/lib/reminders.ts`: when the weekly summary and daily review cards are due; `ReminderCard.tsx` draws them.
 - `src/lib/ocr.ts`: on-device photo reading (Tesseract, loaded on first use; language data in `public/tess`, no CDN). `src/lib/receipt.ts`: finds total/date/shop/category in that text, with cross-checks. `src/lib/photos.ts`: photos in IndexedDB by transaction id.
 - `android/`: plain Java around a WebView, no Gradle or libraries. `src/lib/native.ts` is the bridge (`native` is undefined in browsers); `MainActivity.java` is its other side. `src/lib/snapshot.ts` computes all texts and sums for the widget and notifications; Java only displays them. `android/signing/` is the release key: never commit, delete or recreate it. Never change `HOST` or the package name, or users lose their data.
+- `sw.js` (project root): offline support; `vite.config.ts` fills in the file list at build. Off in dev and in the Android app. Pages are network-first so a refresh shows the newest version.
+- `src/lib/ios.ts`: `ios` / `installed` (iPhone web app from Safari). iPhone installs keep separate data from Safari. Inputs need at least 16px text or iPhones zoom in.
 - `src/lib/backup.ts`: backup file and its validation; restoring only adds.
 - `src/services/assistant.ts`: `AssistantService` interface; swap in a real AI via `VITE_ASSISTANT_URL`.
 - `src/lib/i18n.ts`: all UI strings (en/ar), Egyptian, friendly, non-judgmental tone.

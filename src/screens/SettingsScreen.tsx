@@ -4,7 +4,7 @@ import type { T } from '../lib/i18n';
 import { pocketLabel } from '../lib/pockets';
 import { hooks, native } from '../lib/native';
 import { uid } from '../lib/store';
-import { Card, FilePick, Label, Seg, Switch } from '../components/ui';
+import { Card, FilePick, InstallSteps, Label, Seg, Switch } from '../components/ui';
 
 interface Props {
   s: Settings; t: T; set: (p: Partial<Settings>) => void;
@@ -23,6 +23,7 @@ export function SettingsScreen({ s, t, set, onBackup, onRestore, onDeletePocket,
   return (
     <div className="grid max-w-md grid-cols-1 gap-4">
       <h1 className="text-2xl font-bold">{t.nav.settings}</h1>
+      <InstallSteps t={t} note={t.iosMove} />
       <Card>
         <Label>{t.language}</Label>
         <Seg value={s.lang} onChange={lang => set({ lang })} options={[['ar', 'العربية'], ['en', 'English']]} />
@@ -56,11 +57,11 @@ export function SettingsScreen({ s, t, set, onBackup, onRestore, onDeletePocket,
                 </button>
               </div>
               <label className="grid gap-1 text-xs mut">{t.pocketDesc}
-                <input className="inp text-sm" value={p.desc} placeholder={t.pocketDescPh} dir="auto"
+                <input className="inp" value={p.desc} placeholder={t.pocketDescPh} dir="auto"
                   onChange={e => upd(p.id, { desc: e.target.value })} />
               </label>
               <label className="mut grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-2 text-xs">{t.pocketLimit}
-                <input className="inp text-sm" type="number" inputMode="decimal" min="0" value={p.limit ?? ''} placeholder={t.pocketLimitPh}
+                <input className="inp" type="number" inputMode="decimal" min="0" value={p.limit ?? ''} placeholder={t.pocketLimitPh}
                   onChange={e => upd(p.id, { limit: Number(e.target.value) > 0 ? Number(e.target.value) : undefined })} />
               </label>
             </div>
